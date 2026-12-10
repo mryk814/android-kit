@@ -31,7 +31,7 @@
 
 ### 意匠トークン（`kotoba/ishou/tokens.json`）を写し直す
 
-色と用語の正本は kotoba の `ishou/tokens.json`。`core-ui/ishou/tokens.json` がその写しで、写し元は `core-ui/ishou/upstream.properties`（kotoba の PR がマージされたら `ref` を `main` に戻す）。
+色と用語の正本は kotoba の `ishou/tokens.json`。`core-ui/ishou/tokens.json` がその写しで、写し元は `core-ui/ishou/upstream.properties`（`ref` は kotoba の `main`）。
 
 ```bash
 ./gradlew :core-ui:checkIshouTokensUpstream   # 正本と写しが同じか（gh の認証が要る）
@@ -41,7 +41,7 @@
 
 - 写し直した後に落ちたテストが、直す場所を `--color-ink: 正本は #..., Kotlin は #...` の形で示す。`IshouTheme.kt` の値を直す。
 - 正本に新しいトークンが増えると「Kotlin に対応先が無い」で落ちる。`IshouColors` に足すか、テストの `notMapped` に写さない理由を書く。
-- 正本と分かって違えている値はテストの `knownDarkDeviations` にある。正本が直って一致すると「knownDeviations から外す」で落ちる。
+- 正本の修正を待つ間だけ違えておく夜の値は、テストの `knownDarkDeviations` に置く。正本が直って一致すると「knownDeviations から外す」で落ちる。
 - CI は正本（private の kotoba）を読めないので、写しと Kotlin の食い違いだけを見る。正本との比較は手元で行う。
 
 ### `build-logic`（アプリ側の Gradle プラグイン）

@@ -72,19 +72,10 @@ class IshouTokensSyncTest {
     )
 
     /**
-     * 正本と分かっていて違えている値。正本が直って一致したら、ここから消すよう検査が知らせる。
-     * 正本の夜が藍染紙へ移った時、この 8 つは写されず墨の頃の暖色のまま残った（kotoba#21）。
+     * 正本と分かっていて違えている夜の値。正本が直って一致したら、ここから消すよう検査が知らせる。
+     * 今は無い。正本の修正を待つ間だけ、トークン名をここに置く。
      */
-    private val knownDarkDeviations = setOf(
-        "--color-paper-sunken",
-        "--color-rule",
-        "--color-ai-strong",
-        "--color-ai-bg",
-        "--color-ai-bd",
-        "--color-seal-strong",
-        "--color-seal-bg",
-        "--color-seal-bd",
-    )
+    private val knownDarkDeviations = emptySet<String>()
 
     private fun assertFollows(
         label: String,

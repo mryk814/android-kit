@@ -154,9 +154,6 @@ object IshouPresets {
         isDark = false,
     )
 
-    // 正本の dark のうち paperSunken / rule / ai・seal の strong・bg・bd は、
-    // 藍染紙へ移った時に写されず墨の頃の暖色のまま残っている。ここは藍染紙向けの値を持ち続け、
-    // 食い違いは IshouTokensSyncTest の既知の差として数える（正本が直れば検査が知らせる）。
     val Aizome = IshouColors(
         paper = Color(0xFF101C30),
         paperRaised = Color(0xFF182844),
