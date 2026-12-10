@@ -34,7 +34,9 @@ class ConnectionCheckerTest {
         extraHeaders = headers,
     )
 
-    private fun checker() = ConnectionChecker(KitHttpClient.baseHttpClient(userAgent = "kit-test/1"))
+    // リダイレクトを追うクライアントを渡しても、ConnectionChecker 自身が追わないことを確かめる。
+    private fun checker() =
+        ConnectionChecker(KitHttpClient.baseHttpClient(userAgent = "kit-test/1", followRedirects = true))
 
     private fun ok(body: String = "") = MockResponse.Builder().code(200).body(body).build()
 
