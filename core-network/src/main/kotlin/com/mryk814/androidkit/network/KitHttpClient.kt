@@ -6,6 +6,11 @@ import java.util.concurrent.TimeUnit
 
 /**
  * 共通のタイムアウト・User-Agent・追加ヘッダを備えた OkHttpClient ビルダー。
+ *
+ * 既定ではリダイレクトを追わない。OkHttp は別のホストへ追う時に Authorization だけを外し、
+ * `extraHeaders`（Cloudflare Access の Secret など）はそのまま送る。また Access はトークンが切れると
+ * ログイン画面へ 302 で送るので、追うと HTML の 200 を API の応答として受け取ってしまう。
+ * 追わなければ 3xx がそのまま返り、呼び出し側は失敗として扱える。
  */
 object KitHttpClient {
     const val DEFAULT_CONNECT_TIMEOUT_MILLIS = 10_000L
@@ -16,6 +21,7 @@ object KitHttpClient {
         connectTimeoutMillis: Long = DEFAULT_CONNECT_TIMEOUT_MILLIS,
         callTimeoutMillis: Long = DEFAULT_CALL_TIMEOUT_MILLIS,
         extraHeaders: Map<String, String> = emptyMap(),
+        followRedirects: Boolean = false,
     ): OkHttpClient {
         val headerSnapshot = extraHeaders.toMap()
         val headerInterceptor = Interceptor { chain ->
@@ -35,6 +41,8 @@ object KitHttpClient {
         return OkHttpClient.Builder()
             .connectTimeout(connectTimeoutMillis, TimeUnit.MILLISECONDS)
             .callTimeout(callTimeoutMillis, TimeUnit.MILLISECONDS)
+            .followRedirects(followRedirects)
+            .followSslRedirects(followRedirects)
             .addInterceptor(headerInterceptor)
             .build()
     }

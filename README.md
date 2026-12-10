@@ -13,9 +13,9 @@
 - `BaseUrlRule`: Tailscale HTTPS を強制し、debug 限定で `localhost` / `127.0.0.1` / `10.0.2.2` の平文 HTTP を許可
 - `ServerConfig`: `baseUrl` / `token` / `extraHeaders`（将来の Cloudflare Access ヘッダ等も差し込み可能）
 - `TokenCipher`: Android Keystore（AES-GCM 256bit）による API トークン暗号化・復号（`keyAlias` はアプリごとに指定可能）
-- `KitHttpClient`: タイムアウト・`User-Agent`・共通ヘッダ付きの `OkHttpClient` ビルダー
+- `KitHttpClient`: タイムアウト・`User-Agent`・共通ヘッダ付きの `OkHttpClient` ビルダー（既定でリダイレクトを追わない）
 - `NetworkError`: `Offline` / `Timeout` / `Unauthorized` / `ClientError` / `ServerError` / `Unknown` の統一分類
-- `ConnectionChecker`: `/healthz` → 認証確認エンドポイントの2段階疎通チェック
+- `ConnectionChecker`: `/healthz` → 認証確認エンドポイントの2段階疎通チェック（Cloudflare Access のログイン画面への転送は `Unauthorized`）
 
 ### 2. `:core-sync` (`com.mryk814.androidkit.sync`)
 オフライン前提の書き込み（Outbox）と冪等性・再送スケジューリングの共通部品。
