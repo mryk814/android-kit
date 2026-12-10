@@ -25,9 +25,24 @@
 
 ### 3. `:core-ui` (`com.mryk814.androidkit.ui`)
 `kotoba/ishou/tokens.css` 準拠の「紙と墨と印」テーマ・用語表と、任意のテーマ（`irodori` の暗室ダークテーマ等）でも破綻しない `MaterialTheme.colorScheme` ベースの共通 Compose パーツ。
-- `IshouColors` / `IshouPresets` / `IshouTheme`: 昼＝和紙（`Washi`）、夜＝墨（`Sumi`）、夜＝藍染紙（`Aizome`）プリセット＋`toolColor` スロット
+- `IshouColors` / `IshouPresets` / `IshouTheme`: 昼＝和紙（`Washi`）、夜＝藍染紙（`Aizome`、正本の夜）、夜＝墨（`Sumi`、正本の外）プリセット＋`toolColor` スロット＋意味の印（`wish` / `heard` / `like`）。`IshouTheme(colors = ...)` で `copy` した組もそのまま当てられる
 - `IshouLabels`: 「未送信」「届いた」「受け取られなかった」「送り直す」「つながらない」等の共通語彙定数
 - `OfflineStatusBanner` / `UnsentOutboxBanner` / `RetryableErrorCard` / `ConnectionDiagnosticsSection`
+
+### 意匠トークン（`kotoba/ishou/tokens.json`）を写し直す
+
+色と用語の正本は kotoba の `ishou/tokens.json`。`core-ui/ishou/tokens.json` がその写しで、写し元は `core-ui/ishou/upstream.properties`（kotoba の PR がマージされたら `ref` を `main` に戻す）。
+
+```bash
+./gradlew :core-ui:checkIshouTokensUpstream   # 正本と写しが同じか（gh の認証が要る）
+./gradlew :core-ui:syncIshouTokens            # 正本から写し直す
+./gradlew :core-ui:testDebugUnitTest          # 写しと Kotlin の食い違いを IshouTokensSyncTest が列挙する
+```
+
+- 写し直した後に落ちたテストが、直す場所を `--color-ink: 正本は #..., Kotlin は #...` の形で示す。`IshouTheme.kt` の値を直す。
+- 正本に新しいトークンが増えると「Kotlin に対応先が無い」で落ちる。`IshouColors` に足すか、テストの `notMapped` に写さない理由を書く。
+- 正本と分かって違えている値はテストの `knownDarkDeviations` にある。正本が直って一致すると「knownDeviations から外す」で落ちる。
+- CI は正本（private の kotoba）を読めないので、写しと Kotlin の食い違いだけを見る。正本との比較は手元で行う。
 
 ## 利用方法
 

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -26,6 +28,15 @@ android {
             withSourcesJar()
         }
     }
+
+    testOptions {
+        unitTests.all {
+            // IshouTokensSyncTest が読む正本の写し。入力に入れて、写しが変わった時に再実行させる。
+            val tokens = file("ishou/tokens.json")
+            it.inputs.file(tokens)
+            it.systemProperty("ishou.tokens", tokens.absolutePath)
+        }
+    }
 }
 
 dependencies {
@@ -38,6 +49,50 @@ dependencies {
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+}
+
+// --- kotoba/ishou/tokens.json の写し -------------------------------------------------
+// 正本は private リポジトリにあり、CI の GITHUB_TOKEN では読めない。正本との比較は手元の gh で行い、
+// CI は写しと Kotlin の食い違い（IshouTokensSyncTest）だけを見る。
+val ishouDir = layout.projectDirectory.dir("ishou")
+val ishouLocalTokens = ishouDir.file("tokens.json")
+val ishouUpstreamTokens: Provider<String> = providers.fileContents(ishouDir.file("upstream.properties")).asText
+    .flatMap { text ->
+        val source = Properties().apply { load(text.reader()) }
+        val apiPath = "repos/${source.getProperty("repo")}/contents/${source.getProperty("path")}" +
+            "?ref=${source.getProperty("ref")}"
+        providers.exec {
+            commandLine("gh", "api", "-H", "Accept: application/vnd.github.raw", apiPath)
+        }.standardOutput.asText
+    }
+
+tasks.register("checkIshouTokensUpstream") {
+    group = "ishou"
+    description = "kotoba の正本と写し（ishou/tokens.json）が同じかを確かめる。gh の認証が要る。"
+    val local = ishouLocalTokens
+    val upstream = ishouUpstreamTokens
+    doLast {
+        val mine = local.asFile.readText().replace("\r\n", "\n")
+        if (mine != upstream.get().replace("\r\n", "\n")) {
+            throw GradleException(
+                "kotoba の tokens.json が写しと違う。`./gradlew :core-ui:syncIshouTokens` で写し、" +
+                    "`./gradlew :core-ui:testDebugUnitTest` が示す食い違いを Kotlin 側で直す。",
+            )
+        }
+        logger.lifecycle("写しは正本と同じ。")
+    }
+}
+
+tasks.register("syncIshouTokens") {
+    group = "ishou"
+    description = "kotoba の正本から ishou/tokens.json を写し直す。gh の認証が要る。"
+    val local = ishouLocalTokens
+    val upstream = ishouUpstreamTokens
+    doLast {
+        local.asFile.writeText(upstream.get().replace("\r\n", "\n"))
+        logger.lifecycle("写し直した。`git diff core-ui/ishou` で差を見て、testDebugUnitTest を通す。")
+    }
 }
 
 afterEvaluate {

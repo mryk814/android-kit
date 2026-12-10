@@ -13,6 +13,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 
+// 色値の正本は kotoba の ishou/tokens.css。写しは core-ui/ishou/tokens.json にあり、
+// IshouTokensSyncTest が下の値との食い違いを落とす。値を直す時は先に正本を直して写し直す。
+
 /**
  * `kotoba/ishou/tokens.css` に定義された「道具の一色」パレット。
  * 各アプリが自分の道具色として [IshouTheme] の `toolColor` スロットへ渡す。
@@ -22,7 +25,7 @@ object IshouToolColors {
     val Kaki = Color(0xFFC56A3D) // 柿色（印・大きな面向け）
     val KakiStrong = Color(0xFF9C4F26) // 柿色（文字・白字の面向け）
     val Enji = Color(0xFF8A2F3B) // えんじ
-    val YamabukiCha = Color(0xFF7D6312) // 山吹茶
+    val YamabukiCha = Color(0xFFA6720E) // 山吹茶（紙の上で 3.6。文字には使えない）
     val Nando = Color(0xFF26758F) // 納戸色
 }
 
@@ -46,6 +49,12 @@ data class IshouColors(
     val sealStrong: Color,
     val sealBg: Color,
     val sealBd: Color,
+    /** 意味の印：望む（`--color-wish`）。 */
+    val wish: Color,
+    /** 意味の印：聞いた（`--color-heard`）。 */
+    val heard: Color,
+    /** 意味の印：好き（`--color-like`）。 */
+    val like: Color,
     val tool: Color = IshouToolColors.Fukamidori,
     val toolStrong: Color = tool,
     val isDark: Boolean,
@@ -119,27 +128,55 @@ data class IshouColors(
 /**
  * 標準プリセット:
  * - [Washi]: 昼＝和紙（`kotoba/ishou/tokens.css` 既定）
- * - [Sumi]: 夜＝墨（`kotoba/ishou/tokens.css` dark）
- * - [Aizome]: 夜＝藍染紙（`teqtek` 系の夜の紙）
+ * - [Aizome]: 夜＝藍染紙（`kotoba/ishou/tokens.css` dark。正本の夜は藍染紙）
+ * - [Sumi]: 夜＝墨（正本が藍染紙へ移る前の dark。今は正本の外にあり、写しの検査も受けない）
  */
 object IshouPresets {
     val Washi = IshouColors(
-        paper = Color(0xFFF6F1E7),
-        paperRaised = Color(0xFFFFFDF8),
+        paper = Color(0xFFF5EFE4),
+        paperRaised = Color(0xFFFFFDF9),
         paperSunken = Color(0xFFECE6DA),
-        ink = Color(0xFF26221F),
-        inkSecondary = Color(0xFF6B645C),
-        inkFaint = Color(0xFF9A948A),
+        ink = Color(0xFF1F1C19),
+        inkSecondary = Color(0xFF5A544D),
+        inkFaint = Color(0xFF8C857B),
         rule = Color(0xFFE2DCCF),
-        ai = Color(0xFF2F4B8A),
+        ai = Color(0xFF2B4785),
         aiStrong = Color(0xFF243C72),
         aiBg = Color(0xFFE3E8F3),
         aiBd = Color(0xFFB9C6E0),
-        seal = Color(0xFFB4472F),
+        seal = Color(0xFFB83F28),
         sealStrong = Color(0xFFA03D27),
         sealBg = Color(0xFFF8E6E0),
         sealBd = Color(0xFFE6B7A9),
+        wish = Color(0xFF4A7A37), // 若竹
+        heard = Color(0xFF6B4C8C), // 江戸紫
+        like = Color(0xFFA6720E), // 山吹茶
         isDark = false,
+    )
+
+    // 正本の dark のうち paperSunken / rule / ai・seal の strong・bg・bd は、
+    // 藍染紙へ移った時に写されず墨の頃の暖色のまま残っている。ここは藍染紙向けの値を持ち続け、
+    // 食い違いは IshouTokensSyncTest の既知の差として数える（正本が直れば検査が知らせる）。
+    val Aizome = IshouColors(
+        paper = Color(0xFF101C30),
+        paperRaised = Color(0xFF182844),
+        paperSunken = Color(0xFF0B1424),
+        ink = Color(0xFFF2EEE4), // 胡粉
+        inkSecondary = Color(0xFFC2C9D6),
+        inkFaint = Color(0xFF7B8AA2),
+        rule = Color(0xFF243450),
+        ai = Color(0xFF7FC7CF), // 浅葱
+        aiStrong = Color(0xFFA4DCE2),
+        aiBg = Color(0xFF162A36),
+        aiBd = Color(0xFF2C5162),
+        seal = Color(0xFFE8563A), // 銀朱
+        sealStrong = Color(0xFFF27D66),
+        sealBg = Color(0xFF341C1B),
+        sealBd = Color(0xFF64312C),
+        wish = Color(0xFF93C46F), // 萌黄
+        heard = Color(0xFFB7A0DA), // 藤
+        like = Color(0xFFF0B429), // 山吹
+        isDark = true,
     )
 
     val Sumi = IshouColors(
@@ -158,32 +195,16 @@ object IshouPresets {
         sealStrong = Color(0xFFEBA48F),
         sealBg = Color(0xFF33201A),
         sealBd = Color(0xFF5A3529),
-        isDark = true,
-    )
-
-    val Aizome = IshouColors(
-        paper = Color(0xFF101C30),
-        paperRaised = Color(0xFF182844),
-        paperSunken = Color(0xFF0B1424),
-        ink = Color(0xFFF2EEE4), // 胡粉
-        inkSecondary = Color(0xFFC2C9D6),
-        inkFaint = Color(0xFF7B8AA2),
-        rule = Color(0xFF243450),
-        ai = Color(0xFF7FC7CF), // 浅葱
-        aiStrong = Color(0xFFA4DCE2),
-        aiBg = Color(0xFF162A36),
-        aiBd = Color(0xFF2C5162),
-        seal = Color(0xFFE8563A), // 銀朱
-        sealStrong = Color(0xFFF27D66),
-        sealBg = Color(0xFF341C1B),
-        sealBd = Color(0xFF64312C),
+        wish = Color(0xFF93C46F),
+        heard = Color(0xFFB7A0DA),
+        like = Color(0xFFF0B429),
         isDark = true,
     )
 }
 
 enum class IshouDarkPreset {
-    SUMI,
     AIZOME,
+    SUMI,
 }
 
 enum class ThemeMode {
@@ -204,7 +225,7 @@ val LocalIshouColors = staticCompositionLocalOf { IshouPresets.Washi }
 @Composable
 fun IshouTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    darkPreset: IshouDarkPreset = IshouDarkPreset.SUMI,
+    darkPreset: IshouDarkPreset = IshouDarkPreset.AIZOME,
     toolColor: Color = IshouToolColors.Fukamidori,
     toolStrongColor: Color = toolColor,
     content: @Composable () -> Unit,
@@ -212,11 +233,23 @@ fun IshouTheme(
     val colors = remember(darkTheme, darkPreset, toolColor, toolStrongColor) {
         val base = when {
             !darkTheme -> IshouPresets.Washi
-            darkPreset == IshouDarkPreset.AIZOME -> IshouPresets.Aizome
-            else -> IshouPresets.Sumi
+            darkPreset == IshouDarkPreset.SUMI -> IshouPresets.Sumi
+            else -> IshouPresets.Aizome
         }
         base.withTool(toolColor = toolColor, toolStrongColor = toolStrongColor)
     }
+    IshouTheme(colors = colors, content = content)
+}
+
+/**
+ * 組み上がった色の組をそのまま当てる入口。
+ * 季節で紙を移すなど、プリセットを `copy` で変えた組を使うアプリ向け。
+ */
+@Composable
+fun IshouTheme(
+    colors: IshouColors,
+    content: @Composable () -> Unit,
+) {
     val colorScheme = remember(colors) { colors.toMaterialColorScheme() }
 
     CompositionLocalProvider(LocalIshouColors provides colors) {
