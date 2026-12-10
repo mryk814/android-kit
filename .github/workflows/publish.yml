@@ -46,5 +46,8 @@ jobs:
           if [ -n "${{ steps.ver.outputs.kit_version }}" ]; then
             VERSION_ARG="-PkitVersion=${{ steps.ver.outputs.kit_version }}"
           fi
-          ./gradlew testDebugUnitTest publish $VERSION_ARG
-          ./gradlew -p build-logic test publish $VERSION_ARG
+          # 片方だけが公開された状態で終わらないよう、両方のテストを先に通してから公開する。
+          ./gradlew testDebugUnitTest
+          ./gradlew -p build-logic test
+          ./gradlew publish $VERSION_ARG
+          ./gradlew -p build-logic publish $VERSION_ARG
