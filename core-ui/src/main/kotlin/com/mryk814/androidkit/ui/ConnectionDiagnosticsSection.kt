@@ -37,6 +37,8 @@ data class ConnectionDiagnosticsState(
 /**
  * 設定画面向けの共通疎通・送信診断セクション。
  * 疎通確認ボタン・結果表示・未送信件数表示・ログ書き出しコールバックを 1 か所にまとめる。
+ *
+ * @param checkLabel 確認ボタンの文言。確認と同時に保存するアプリは「確かめて保存」のように渡す。
  */
 @Composable
 fun ConnectionDiagnosticsSection(
@@ -44,6 +46,7 @@ fun ConnectionDiagnosticsSection(
     onCheckConnection: () -> Unit,
     modifier: Modifier = Modifier,
     title: String = "接続と送信の状態",
+    checkLabel: String = "疎通を確認",
     onResendUnsent: (() -> Unit)? = null,
     onExportLogs: (() -> Unit)? = null,
 ) {
@@ -56,8 +59,9 @@ fun ConnectionDiagnosticsSection(
         DiagnosticsStatus.DISCONNECTED -> IshouLabels.DISCONNECTED
         DiagnosticsStatus.FAILED -> IshouLabels.REJECTED
     }
+    // 「つながる」は墨で書く。primary（道具の一色）はアプリによって朱で、通らない時の色と見分けがつかなくなる。
     val statusColor = when (state.status) {
-        DiagnosticsStatus.CONNECTED -> scheme.primary
+        DiagnosticsStatus.CONNECTED -> scheme.onSurface
         DiagnosticsStatus.DISCONNECTED, DiagnosticsStatus.FAILED -> scheme.error
         DiagnosticsStatus.IDLE, DiagnosticsStatus.CHECKING -> scheme.onSurfaceVariant
     }
@@ -96,7 +100,8 @@ fun ConnectionDiagnosticsSection(
                     onClick = onCheckConnection,
                     enabled = !isChecking,
                 ) {
-                    Text(if (isChecking) "確認中" else "疎通を確認")
+                    // 確かめている間は押せなくするだけで、文言は変えない（状態の行が「確かめています」と出す）。
+                    Text(checkLabel)
                 }
             }
 
@@ -106,9 +111,9 @@ fun ConnectionDiagnosticsSection(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 val outboxSummary = buildString {
-                    append("${IshouLabels.UNSENT}: ${state.unsentCount}件")
+                    append("${IshouLabels.UNSENT} ${state.unsentCount}件")
                     if (state.failedCount > 0) {
-                        append(" / ${IshouLabels.REJECTED}: ${state.failedCount}件")
+                        append(" / ${IshouLabels.REJECTED} ${state.failedCount}件")
                     }
                 }
                 Text(
