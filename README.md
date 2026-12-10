@@ -44,6 +44,9 @@
 - 正本と分かって違えている値はテストの `knownDarkDeviations` にある。正本が直って一致すると「knownDeviations から外す」で落ちる。
 - CI は正本（private の kotoba）を読めないので、写しと Kotlin の食い違いだけを見る。正本との比較は手元で行う。
 
+### `build-logic`（アプリ側の Gradle プラグイン）
+- `com.mryk814.androidkit.release-signing`: リリース署名の値を Gradle プロパティ `androidkit.signing.<app>.*` だけから読み、release ビルド型に当てる。書き方と各アプリの移行手順は [docs/release-signing.md](docs/release-signing.md)
+
 ## 利用方法
 
 ### ローカル複合ビルド（`includeBuild`）で参照する
@@ -98,4 +101,5 @@ dependencies {
 
 ```bash
 ./gradlew testDebugUnitTest assembleDebug
+./gradlew -p build-logic test
 ```

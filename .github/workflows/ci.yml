@@ -19,3 +19,5 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Unit tests and debug build
         run: ./gradlew testDebugUnitTest assembleDebug
+      - name: Build-logic plugin tests
+        run: ./gradlew -p build-logic test
