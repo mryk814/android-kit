@@ -29,9 +29,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Resolve version
         id: ver
+        # 手入力の値はシェルに直接埋め込まず env で渡す。
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [ -n "${{ inputs.version }}" ]; then
-            echo "kit_version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          if [ -n "${INPUT_VERSION}" ]; then
+            echo "kit_version=${INPUT_VERSION}" >> "$GITHUB_OUTPUT"
           elif [[ "${GITHUB_REF_TYPE}" == "tag" && "${GITHUB_REF_NAME}" == v* ]]; then
             echo "kit_version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
           else
@@ -41,13 +44,35 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KIT_VERSION: ${{ steps.ver.outputs.kit_version }}
         run: |
           VERSION_ARG=""
-          if [ -n "${{ steps.ver.outputs.kit_version }}" ]; then
-            VERSION_ARG="-PkitVersion=${{ steps.ver.outputs.kit_version }}"
+          if [ -n "${KIT_VERSION}" ]; then
+            VERSION_ARG="-PkitVersion=${KIT_VERSION}"
           fi
           # 片方だけが公開された状態で終わらないよう、両方のテストを先に通してから公開する。
           ./gradlew testDebugUnitTest
           ./gradlew -p build-logic test
           ./gradlew publish $VERSION_ARG
           ./gradlew -p build-logic publish $VERSION_ARG
+      # 利用側アプリの CI と同じく、トークンで maven.pkg.github.com から POM を引けるかを確かめる。
+      # プラグインは、利用側の plugins { id(...) version ... } が引くマーカーも見る。
+      - name: Verify published artifacts resolve
+        if: steps.ver.outputs.kit_version != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KIT_VERSION: ${{ steps.ver.outputs.kit_version }}
+        run: |
+          base="https://maven.pkg.github.com/mryk814/android-kit/com/mryk814/androidkit"
+          plugin="com.mryk814.androidkit.release-signing.gradle.plugin"
+          paths=(
+            "core-network/$KIT_VERSION/core-network-$KIT_VERSION.pom"
+            "core-sync/$KIT_VERSION/core-sync-$KIT_VERSION.pom"
+            "core-ui/$KIT_VERSION/core-ui-$KIT_VERSION.pom"
+            "build-logic/$KIT_VERSION/build-logic-$KIT_VERSION.pom"
+            "release-signing/$plugin/$KIT_VERSION/$plugin-$KIT_VERSION.pom"
+          )
+          for path in "${paths[@]}"; do
+            curl -fsS -o /dev/null -H "Authorization: Bearer ${GITHUB_TOKEN}" "$base/$path"
+            echo "ok: $path"
+          done
