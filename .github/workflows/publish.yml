@@ -1,5 +1,7 @@
 name: Publish
 
+# 走るのは母艦 PC の self-hosted runner（C:\actions-runner\android-kit）。起こせるのは v* タグの push と
+# 手動実行だけで、どちらも書き込み権限のある人しかできない（fork のコードは走らない）。
 on:
   push:
     tags:
@@ -11,68 +13,90 @@ on:
         required: false
         type: string
 
+# 同じ版を二重に公開しないよう、公開は 1 本ずつ。途中で止めると片方だけ公開された状態が残るので取り消さない。
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
 permissions:
   contents: read
   packages: write
 
 jobs:
   publish:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 30
+    defaults:
+      run:
+        # PC の PATH の bash は WSL なので pwsh で書く。gradlew.bat は 1 step に 1 回だけ呼ぶ
+        # （pwsh は途中のネイティブコマンドの失敗では止まらず、step の終了コードは最後のコマンドのものになるため）。
+        shell: pwsh
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@v4
-      - uses: gradle/actions/setup-gradle@v6
+      # setup-android と setup-gradle は使わない: PC の Android SDK（ランナーの起動台本が ANDROID_HOME を渡す）と
+      # ~/.gradle をそのまま使う。両者は PC の SDK へ書き込んだり ~/.gradle を片付けたりするため。
       - name: Resolve version
         id: ver
-        # 手入力の値はシェルに直接埋め込まず env で渡す。
+        # 手入力の値はスクリプトに直接埋め込まず env で渡す。
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [ -n "${INPUT_VERSION}" ]; then
-            echo "kit_version=${INPUT_VERSION}" >> "$GITHUB_OUTPUT"
-          elif [[ "${GITHUB_REF_TYPE}" == "tag" && "${GITHUB_REF_NAME}" == v* ]]; then
-            echo "kit_version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          else
-            echo "kit_version=" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Test and publish AARs to GitHub Packages
+          $version = ''
+          if ($env:INPUT_VERSION) {
+            $version = $env:INPUT_VERSION
+          } elseif ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -like 'v*') {
+            $version = $env:GITHUB_REF_NAME.Substring(1)
+          }
+          "kit_version=$version" >> $env:GITHUB_OUTPUT
+      # 片方だけが公開された状態で終わらないよう、両方のテストを先に通してから公開する。
+      - name: Unit tests
+        run: ./gradlew.bat --no-daemon testDebugUnitTest
+      - name: Build-logic plugin tests
+        run: ./gradlew.bat --no-daemon -p build-logic test
+      - name: Publish AARs to GitHub Packages
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           KIT_VERSION: ${{ steps.ver.outputs.kit_version }}
         run: |
-          VERSION_ARG=""
-          if [ -n "${KIT_VERSION}" ]; then
-            VERSION_ARG="-PkitVersion=${KIT_VERSION}"
-          fi
-          # 片方だけが公開された状態で終わらないよう、両方のテストを先に通してから公開する。
-          ./gradlew testDebugUnitTest
-          ./gradlew -p build-logic test
-          ./gradlew publish $VERSION_ARG
-          ./gradlew -p build-logic publish $VERSION_ARG
+          $versionArg = @()
+          if ($env:KIT_VERSION) { $versionArg = @("-PkitVersion=$env:KIT_VERSION") }
+          ./gradlew.bat --no-daemon publish @versionArg
+      - name: Publish build-logic plugin to GitHub Packages
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KIT_VERSION: ${{ steps.ver.outputs.kit_version }}
+        run: |
+          $versionArg = @()
+          if ($env:KIT_VERSION) { $versionArg = @("-PkitVersion=$env:KIT_VERSION") }
+          ./gradlew.bat --no-daemon -p build-logic publish @versionArg
       # 利用側アプリの CI と同じく、トークンで maven.pkg.github.com から POM を引けるかを確かめる。
       # プラグインは、利用側の plugins { id(...) version ... } が引くマーカーも見る。
+      # トークンはファイルに書かず、ヘッダーとしてだけ渡す。
       - name: Verify published artifacts resolve
         if: steps.ver.outputs.kit_version != ''
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           KIT_VERSION: ${{ steps.ver.outputs.kit_version }}
         run: |
-          base="https://maven.pkg.github.com/mryk814/android-kit/com/mryk814/androidkit"
-          plugin="com.mryk814.androidkit.release-signing.gradle.plugin"
-          paths=(
-            "core-network/$KIT_VERSION/core-network-$KIT_VERSION.pom"
-            "core-sync/$KIT_VERSION/core-sync-$KIT_VERSION.pom"
-            "core-ui/$KIT_VERSION/core-ui-$KIT_VERSION.pom"
-            "build-logic/$KIT_VERSION/build-logic-$KIT_VERSION.pom"
-            "release-signing/$plugin/$KIT_VERSION/$plugin-$KIT_VERSION.pom"
+          $base = 'https://maven.pkg.github.com/mryk814/android-kit/com/mryk814/androidkit'
+          $plugin = 'com.mryk814.androidkit.release-signing.gradle.plugin'
+          $v = $env:KIT_VERSION
+          $paths = @(
+            "core-network/$v/core-network-$v.pom"
+            "core-sync/$v/core-sync-$v.pom"
+            "core-ui/$v/core-ui-$v.pom"
+            "build-logic/$v/build-logic-$v.pom"
+            "release-signing/$plugin/$v/$plugin-$v.pom"
           )
-          for path in "${paths[@]}"; do
-            curl -fsS -o /dev/null -H "Authorization: Bearer ${GITHUB_TOKEN}" "$base/$path"
-            echo "ok: $path"
-          done
+          $headers = @{ Authorization = "Bearer $env:GITHUB_TOKEN" }
+          foreach ($path in $paths) {
+            # 失敗（404 など）は例外になり、既定の ErrorActionPreference=Stop で step が落ちる。
+            Invoke-WebRequest -Uri "$base/$path" -Headers $headers -Method Get -UseBasicParsing | Out-Null
+            "ok: $path"
+          }

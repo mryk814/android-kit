@@ -1,23 +1,37 @@
 name: CI
 
+# 走るのは母艦 PC の self-hosted runner（C:\actions-runner\android-kit）。公開リポジトリなので、
+# fork の PR のコードを自分の PC で走らせないよう pull_request は付けず、main への push と手動だけで回す。
+# main に入れる前の関門は手元の品質ゲート（AGENTS.md）。
 on:
   push:
     branches: [main]
-  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   android:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 30
+    defaults:
+      run:
+        # PC の PATH の bash は WSL なので、bash ではなく pwsh で gradlew.bat を呼ぶ。
+        shell: pwsh
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@v4
-      - uses: gradle/actions/setup-gradle@v6
+      # setup-android と setup-gradle は使わない: PC の Android SDK（ランナーの起動台本が ANDROID_HOME を渡す）と
+      # ~/.gradle をそのまま使う。両者は PC の SDK へ書き込んだり ~/.gradle を片付けたりするため。
       - name: Unit tests and debug build
-        run: ./gradlew testDebugUnitTest assembleDebug
+        run: ./gradlew.bat --no-daemon testDebugUnitTest assembleDebug
       - name: Build-logic plugin tests
-        run: ./gradlew -p build-logic test
+        run: ./gradlew.bat --no-daemon -p build-logic test
