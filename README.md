@@ -4,7 +4,7 @@
 
 - Group: `com.mryk814.androidkit`
 - Version: `0.1.0-SNAPSHOT`（`-PkitVersion=...` で上書き可能）
-- Toolchain: Gradle 9.6.1 / AGP 9.3.1 / Kotlin Compose 2.3.20 / Compose BOM 2026.06.01 / `minSdk = 26` / `compileSdk = 37` / Java 17
+- Toolchain: Gradle 9.9.3 / AGP 9.5.3 / Kotlin Compose 2.5.0 / Compose BOM 2026.12.00 / `minSdk = 26` / `compileSdk` 37.1 / Java 17
 
 ## モジュール構成と責務
 
