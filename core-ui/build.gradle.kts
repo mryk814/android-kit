@@ -10,7 +10,10 @@ plugins {
 
 android {
     namespace = "com.mryk814.androidkit.ui"
-    compileSdk = 37
+    // Compose BOM 2026.12.00（compose 1.13）が compileSdk 37.1 以上を求める。
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         minSdk = 26
