@@ -1,3 +1,5 @@
+import ishou.CheckIshouResources
+import ishou.GenerateIshouResources
 import java.util.Properties
 
 plugins {
@@ -84,8 +86,26 @@ tasks.register("checkIshouTokensUpstream") {
     }
 }
 
-// 色のリソースを写しから作る生成器と、古くなったら落とす確認（preBuild の前）。
-apply(from = "ishou/ishou-resources.gradle.kts")
+// 色のリソースを写しから作る生成器と、古くなったら落とす確認（preBuild の前）。中身は buildSrc の ishou。
+val ishouResDir = layout.projectDirectory.dir("src/main/res")
+
+tasks.register<GenerateIshouResources>("generateIshouResources") {
+    group = "ishou"
+    description = "core-ui/ishou/tokens.json から res/values*/ishou_colors.xml を作り直す。"
+    tokens.set(ishouLocalTokens)
+    resDir.set(ishouResDir)
+}
+
+val checkIshouResources = tasks.register<CheckIshouResources>("checkIshouResources") {
+    group = "ishou"
+    description = "res/values*/ishou_colors.xml が core-ui/ishou/tokens.json から作った物と同じかを確かめる。"
+    tokens.set(ishouLocalTokens)
+    resDir.set(ishouResDir)
+    stamp.set(layout.buildDirectory.file("ishou/check-resources.ok"))
+}
+
+// CI・publish・アプリの複合ビルドのどれでも、古いリソースのまま組み上げない。
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(checkIshouResources) }
 
 tasks.register("syncIshouTokens") {
     group = "ishou"
