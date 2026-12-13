@@ -1,0 +1,2 @@
+# kotoba-copy の写しは MANIFEST の sha256 と突き合わせるので、どの checkout でも LF に固定する。
+core-sync/okuri/** text eol=lf

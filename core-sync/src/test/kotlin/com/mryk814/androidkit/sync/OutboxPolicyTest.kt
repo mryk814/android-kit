@@ -16,23 +16,51 @@ class OutboxPolicyTest {
     }
 
     @Test
-    fun deliversOn2xxAndIdempotentDelete404() {
+    fun deliversOn2xx() {
         assertEquals(OutboxPolicy.Outcome.Delivered, OutboxPolicy.classify(200))
         assertEquals(OutboxPolicy.Outcome.Delivered, OutboxPolicy.classify(201))
         assertEquals(OutboxPolicy.Outcome.Delivered, OutboxPolicy.classify(204))
-        assertEquals(OutboxPolicy.Outcome.Delivered, OutboxPolicy.classify(404, method = "DELETE"))
-        assertEquals(OutboxPolicy.Outcome.Delivered, OutboxPolicy.classify(404, method = "delete"))
     }
 
     @Test
-    fun failsNonBlockingOn4xxAndMarks409Conflict() {
+    fun keepsForFixOnUnmarked401_403_404() {
+        // 印の無い 404 は、DELETE でも「もう消えた」とはみなさない（ポート違いなら消したい物が残る）。
+        assertEquals(OutboxPolicy.Outcome.NeedsFix(401), OutboxPolicy.classify(401))
+        assertEquals(OutboxPolicy.Outcome.NeedsFix(403), OutboxPolicy.classify(403))
+        assertEquals(OutboxPolicy.Outcome.NeedsFix(404), OutboxPolicy.classify(404))
+    }
+
+    @Test
+    fun keepsForFixOnRedirects() {
+        // リダイレクトを追わないクライアントで、URL の誤りか認証の門（Cloudflare Access）への転送。表に無い行。
+        assertEquals(OutboxPolicy.Outcome.NeedsFix(301), OutboxPolicy.classify(301))
+        assertEquals(OutboxPolicy.Outcome.NeedsFix(302), OutboxPolicy.classify(302))
+        assertEquals(OutboxPolicy.Outcome.NeedsFix(308), OutboxPolicy.classify(308))
+    }
+
+    @Test
+    fun failsNonBlockingOnRefused4xxAndMarks409Conflict() {
         assertEquals(OutboxPolicy.Outcome.Failed(409, conflict = true), OutboxPolicy.classify(409))
-        assertEquals(OutboxPolicy.Outcome.Failed(404, conflict = false), OutboxPolicy.classify(404, method = "POST"))
-        assertEquals(OutboxPolicy.Outcome.Failed(404, conflict = false), OutboxPolicy.classify(404))
         assertEquals(OutboxPolicy.Outcome.Failed(400, conflict = false), OutboxPolicy.classify(400))
-        assertEquals(OutboxPolicy.Outcome.Failed(401, conflict = false), OutboxPolicy.classify(401))
+        assertEquals(OutboxPolicy.Outcome.Failed(413, conflict = false), OutboxPolicy.classify(413))
         assertEquals(OutboxPolicy.Outcome.Failed(422, conflict = false), OutboxPolicy.classify(422))
-        assertEquals(OutboxPolicy.Outcome.Failed(302, conflict = false), OutboxPolicy.classify(302))
+        // 表に無い 4xx は、400 と同じく中身を断られた側に寄せる。
+        assertEquals(OutboxPolicy.Outcome.Failed(405, conflict = false), OutboxPolicy.classify(405))
+        assertEquals(OutboxPolicy.Outcome.Failed(415, conflict = false), OutboxPolicy.classify(415))
+    }
+
+    @Test
+    fun appVerdictWithOwnMarkWins() {
+        // 自分の印つきの「もう無い」への DELETE は、アプリが届いたと答えてよい。
+        assertEquals(
+            OutboxPolicy.Outcome.Delivered,
+            OutboxPolicy.classify(404, appVerdict = OutboxPolicy.Outcome.Delivered),
+        )
+        assertEquals(
+            OutboxPolicy.Outcome.Failed(422, conflict = false),
+            OutboxPolicy.classify(503, appVerdict = OutboxPolicy.Outcome.Failed(422, conflict = false)),
+        )
+        assertEquals(OutboxPolicy.Outcome.Retry, OutboxPolicy.classify(400, appVerdict = OutboxPolicy.Outcome.Retry))
     }
 
     @Test
