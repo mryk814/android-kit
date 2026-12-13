@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 作った物。手で直さない。kotoba の ishou/tokens.json（写しは core-ui/ishou/tokens.json）の夜（dark）から ./gradlew :core-ui:generateIshouResources で作る。 -->
+<resources>
+    <color name="ishou_paper">#101C30</color>
+    <color name="ishou_paper_raised">#182844</color>
+    <color name="ishou_paper_sunken">#0B1424</color>
+    <color name="ishou_ink">#F2EEE4</color>
+    <color name="ishou_ink_secondary">#C2C9D6</color>
+    <color name="ishou_ink_faint">#7B8AA2</color>
+    <color name="ishou_rule">#243450</color>
+    <color name="ishou_ai">#7FC7CF</color>
+    <color name="ishou_ai_strong">#A4DCE2</color>
+    <color name="ishou_ai_bg">#162A36</color>
+    <color name="ishou_ai_bd">#2C5162</color>
+    <color name="ishou_seal">#E8563A</color>
+    <color name="ishou_seal_strong">#F27D66</color>
+    <color name="ishou_seal_bg">#341C1B</color>
+    <color name="ishou_seal_bd">#64312C</color>
+    <color name="ishou_wish">#93C46F</color>
+    <color name="ishou_heard">#B7A0DA</color>
+    <color name="ishou_like">#F0B429</color>
+    <color name="ishou_candidate">#C2C9D6</color>
+    <color name="ishou_candidate_bd">#7B8AA2</color>
+</resources>

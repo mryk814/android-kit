@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 作った物。手で直さない。kotoba の ishou/tokens.json（写しは core-ui/ishou/tokens.json）の昼（light）から ./gradlew :core-ui:generateIshouResources で作る。 -->
+<resources>
+    <color name="ishou_paper">#F5EFE4</color>
+    <color name="ishou_paper_raised">#FFFDF9</color>
+    <color name="ishou_paper_sunken">#ECE6DA</color>
+    <color name="ishou_ink">#1F1C19</color>
+    <color name="ishou_ink_secondary">#5A544D</color>
+    <color name="ishou_ink_faint">#8C857B</color>
+    <color name="ishou_rule">#E2DCCF</color>
+    <color name="ishou_ai">#2B4785</color>
+    <color name="ishou_ai_strong">#243C72</color>
+    <color name="ishou_ai_bg">#E3E8F3</color>
+    <color name="ishou_ai_bd">#B9C6E0</color>
+    <color name="ishou_seal">#B83F28</color>
+    <color name="ishou_seal_strong">#A03D27</color>
+    <color name="ishou_seal_bg">#F8E6E0</color>
+    <color name="ishou_seal_bd">#E6B7A9</color>
+    <color name="ishou_candidate">#5A544D</color>
+    <color name="ishou_candidate_bd">#8C857B</color>
+    <color name="ishou_wish">#4A7A37</color>
+    <color name="ishou_heard">#6B4C8C</color>
+    <color name="ishou_like">#A6720E</color>
+    <color name="ishou_iro_fukamidori">#2F5D50</color>
+    <color name="ishou_iro_kaki">#C56A3D</color>
+    <color name="ishou_iro_kaki_strong">#9C4F26</color>
+    <color name="ishou_iro_enji">#8A2F3B</color>
+    <color name="ishou_iro_yamabuki_cha">#A6720E</color>
+    <color name="ishou_iro_nando">#26758F</color>
+</resources>
