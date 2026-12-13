@@ -36,13 +36,25 @@
 ```bash
 ./gradlew :core-ui:checkIshouTokensUpstream   # 正本と写しが同じか（gh の認証が要る）
 ./gradlew :core-ui:syncIshouTokens            # 正本から写し直す
+./gradlew :core-ui:generateIshouResources    # 写しから色のリソース（res/values*/ishou_colors.xml）を作り直す
 ./gradlew :core-ui:testDebugUnitTest          # 写しと Kotlin の食い違いを IshouTokensSyncTest が列挙する
 ```
 
 - 写し直した後に落ちたテストが、直す場所を `--color-ink: 正本は #..., Kotlin は #...` の形で示す。`IshouTheme.kt` の値を直す。
 - 正本に新しいトークンが増えると「Kotlin に対応先が無い」で落ちる。`IshouColors` に足すか、テストの `notMapped` に写さない理由を書く。
 - 正本の修正を待つ間だけ違えておく夜の値は、テストの `knownDarkDeviations` に置く。正本が直って一致すると「knownDeviations から外す」で落ちる。
+- 色のリソース（`core-ui/src/main/res/values/ishou_colors.xml` と `values-night/`）は写しから作った物で、手で直さない。作り直し忘れは `checkIshouResources` が `preBuild` の前に落とす（CI・publish・アプリの複合ビルドのどれでも）。kotoba の `tokens.css` に寸法のトークンは無いので、作るのは色だけ。
 - CI は正本（private の kotoba）を読めないので、写しと Kotlin の食い違いだけを見る。正本との比較は手元か、下の「kotoba との照合」のワークフローで行う。
+
+### アプリで色を使う（手で写さない）
+
+アプリは kotoba の色を自分の `colors.xml` や Kotlin に写さず、`:core-ui` に頼って引く。写しが無ければ、ずれる場所も無い。
+
+1. `implementation("com.mryk814.androidkit:core-ui:<版>")` を足す（つなぎ方は下の「利用方法」）。
+2. Compose の画面は `IshouTheme`（昼は `IshouPresets.Washi`、夜は `IshouPresets.Aizome`）と `IshouColors` を使う。アプリ固有の色は `toolColor` か `copy` で足す。
+3. XML（`themes.xml` の窓の背景・状態バー、時計、通知、ウィジェット）は `@color/ishou_paper`・`@color/ishou_ink` のように引く。夜は `values-night` が自動で当たる。Kotlin から引く時は `com.mryk814.androidkit.ui.R.color.ishou_ink`（`nonTransitiveRClass` のため）。名前は `--color-xxx` → `ishou_xxx`、`--iro-xxx` → `ishou_iro_xxx`。
+4. アプリの手写しの共通色（`colors.xml` の同じ値、`Color(0xFF...)`）を消す。アプリ固有の色（irodori の暗い配色、awai-iro など）は残してよい。
+5. kotoba が変わったら、android-kit を写し直して版を出し、アプリの `androidKitVersion` を上げる。手元の複合ビルド（隣の `android-kit` の clone）では、版に関わらず android-kit の main の色が当たる。
 
 ### 送れなかった理由の表（`kotoba/okuri/status.tsv`）を写し直す
 

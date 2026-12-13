@@ -84,6 +84,9 @@ tasks.register("checkIshouTokensUpstream") {
     }
 }
 
+// 色のリソースを写しから作る生成器と、古くなったら落とす確認（preBuild の前）。
+apply(from = "ishou/ishou-resources.gradle.kts")
+
 tasks.register("syncIshouTokens") {
     group = "ishou"
     description = "kotoba の正本から ishou/tokens.json を写し直す。gh の認証が要る。"
