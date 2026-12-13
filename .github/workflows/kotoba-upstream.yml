@@ -1,0 +1,43 @@
+name: kotoba との照合
+
+# kotoba（private）から写した物（core-ui/ishou/tokens.json・core-sync/okuri/status.tsv）が、kotoba main と同じかを見る。
+# kotoba が変わっても android-kit には push が来ないので、毎日の定時でも流し、写し忘れを落ちる形で知らせる
+# （定時の失敗は GitHub がメールで知らせる）。ci.yml と同じく、fork の PR のコードは走らせない。
+#
+# kotoba を読むには、リポジトリの secret `KOTOBA_READ_TOKEN`（mryk814/kotoba の Contents: Read だけの
+# fine-grained token）が要る。無ければ黙って通さずに落ちる。ランナーの PC の gh のログインは使わない。
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 21 * * *" # 毎朝 6:17（JST）
+  workflow_dispatch:
+
+concurrency:
+  group: kotoba-upstream-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  upstream:
+    runs-on: self-hosted
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Compare copies with kotoba main
+        env:
+          GH_TOKEN: ${{ secrets.KOTOBA_READ_TOKEN }}
+        run: |
+          if (-not $env:GH_TOKEN) {
+            throw "secret KOTOBA_READ_TOKEN が無い。README の「kotoba との照合」の手順で足す。"
+          }
+          ./gradlew.bat --no-daemon :core-ui:checkIshouTokensUpstream :core-sync:checkOkuriUpstream

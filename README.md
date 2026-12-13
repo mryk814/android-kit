@@ -20,7 +20,7 @@
 ### 2. `:core-sync` (`com.mryk814.androidkit.sync`)
 オフライン前提の書き込み（Outbox）と冪等性・再送スケジューリングの共通部品。
 - `UuidV7`: RFC 9562 準拠の時刻順 UUIDv7 生成・時刻抽出
-- `OutboxPolicy`: `X-Idempotency-Key` 定数、`State` (`PENDING` / `SENT` / `FAILED`)、`Outcome` (`Delivered` / `Retry` / `Failed`)、HTTP ステータス分類（`DELETE` の 404 冪等扱い、408/429/5xx/null リトライ、409 conflict、その他 4xx 非ブロッキング退避）
+- `OutboxPolicy`: `X-Idempotency-Key` 定数、`State` (`PENDING` / `SENT` / `NEEDS_FIX` / `FAILED`)、`Outcome` (`Delivered` / `Retry` / `NeedsFix` / `Failed`)。送れなかった理由は kotoba の `okuri/status.tsv` の3分類（つながったら送る＝null・408・429・5xx／直すと送れる＝401・403・404・3xx／受け取られなかった＝400・409・413・422 とほかの 4xx）。応答にアプリ自身の印があれば、その答え（`appVerdict`）が勝つ（`DELETE` への印つき 404 を届いたにする等）
 - `OutboxWorkScheduler`: WorkManager の `OneTimeWorkRequest`（`NetworkType.CONNECTED`、`APPEND_OR_REPLACE`、指数バックオフ、初回待ち時間指定可）の共通登録ヘルパー
 
 ### 3. `:core-ui` (`com.mryk814.androidkit.ui`)
@@ -42,7 +42,28 @@
 - 写し直した後に落ちたテストが、直す場所を `--color-ink: 正本は #..., Kotlin は #...` の形で示す。`IshouTheme.kt` の値を直す。
 - 正本に新しいトークンが増えると「Kotlin に対応先が無い」で落ちる。`IshouColors` に足すか、テストの `notMapped` に写さない理由を書く。
 - 正本の修正を待つ間だけ違えておく夜の値は、テストの `knownDarkDeviations` に置く。正本が直って一致すると「knownDeviations から外す」で落ちる。
-- CI は正本（private の kotoba）を読めないので、写しと Kotlin の食い違いだけを見る。正本との比較は手元で行う。
+- CI は正本（private の kotoba）を読めないので、写しと Kotlin の食い違いだけを見る。正本との比較は手元か、下の「kotoba との照合」のワークフローで行う。
+
+### 送れなかった理由の表（`kotoba/okuri/status.tsv`）を写し直す
+
+`core-sync/okuri/` が kotoba の表の写し（`status.tsv` と `MANIFEST`）。写すのは kotoba の `kotoba-copy`。
+
+```bash
+# kotoba の clone の一番上で
+go run ./cmd/kotoba-copy -set okuri -to ../android-kit/core-sync/okuri
+# android-kit で
+./gradlew :core-sync:testDebugUnitTest   # OutboxPolicyTableTest が表の全行で OutboxPolicy.classify を照合する
+./gradlew :core-sync:checkOkuriUpstream  # 正本と写しが同じか（gh の認証が要る）
+```
+
+- 表に新しい返事や分け方が増えると、`OutboxPolicyTableTest` が「知らない」で落ちる。`OutboxPolicy.classify` と試験の対応に足す。
+- 写しは手で直さない（`MANIFEST` の sha256 と合わないと落ちる）。
+
+### kotoba との照合（`kotoba-upstream.yml`）
+
+上の2つの写しが kotoba main と同じかを、main への push・毎朝の定時・手動で流す。落ちたら、上の手順で写し直す。
+
+- 初めに一度だけ、本人が secret `KOTOBA_READ_TOKEN` を足す：GitHub の Settings → Developer settings → Fine-grained tokens で、Repository access を `mryk814/kotoba` だけ、Permissions を Contents: Read-only にして作り、android-kit の Settings → Secrets and variables → Actions に置く。無いとこのワークフローは落ちる（黙って通さない）。
 
 ### `build-logic`（アプリ側の Gradle プラグイン）
 - `com.mryk814.androidkit.release-signing`: リリース署名の値を Gradle プロパティ `androidkit.signing.<app>.*` だけから読み、release ビルド型に当てる。書き方と各アプリの移行手順は [docs/release-signing.md](docs/release-signing.md)
