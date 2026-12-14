@@ -40,4 +40,5 @@ jobs:
           if (-not $env:GH_TOKEN) {
             throw "secret KOTOBA_READ_TOKEN が無い。README の「kotoba との照合」の手順で足す。"
           }
-          ./gradlew.bat --no-daemon :core-ui:checkIshouTokensUpstream :core-sync:checkOkuriUpstream
+          # 正本を毎回読み直す照合は configuration cache の対象外にする。
+          ./gradlew.bat --no-daemon --no-configuration-cache :core-ui:checkIshouTokensUpstream :core-sync:checkOkuriUpstream

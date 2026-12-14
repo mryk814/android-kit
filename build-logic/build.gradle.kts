@@ -1,3 +1,5 @@
+import org.gradle.api.credentials.PasswordCredentials
+
 plugins {
     `kotlin-dsl`
     `maven-publish`
@@ -39,10 +41,7 @@ publishing {
         maven {
             name = "GitHubPackages"
             url = uri("https://maven.pkg.github.com/mryk814/android-kit")
-            credentials {
-                username = System.getenv("GITHUB_ACTOR") ?: findProperty("gpr.user")?.toString() ?: ""
-                password = System.getenv("GITHUB_TOKEN") ?: findProperty("gpr.key")?.toString() ?: ""
-            }
+            credentials(PasswordCredentials::class)
         }
     }
 }

@@ -52,29 +52,29 @@ jobs:
             $version = $env:GITHUB_REF_NAME.Substring(1)
           }
           "kit_version=$version" >> $env:GITHUB_OUTPUT
-      # 片方だけが公開された状態で終わらないよう、両方のテストを先に通してから公開する。
-      - name: Unit tests
-        run: ./gradlew.bat --no-daemon testDebugUnitTest
+      # 一部だけ公開して終わらないよう、テストと Android lint を先に通す。
+      - name: Android unit tests and lint
+        run: ./gradlew.bat --no-daemon --configuration-cache testDebugUnitTest lintDebug
       - name: Build-logic plugin tests
-        run: ./gradlew.bat --no-daemon -p build-logic test
+        run: ./gradlew.bat --no-daemon --configuration-cache -p build-logic test
       - name: Publish AARs to GitHub Packages
         env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ORG_GRADLE_PROJECT_GitHubPackagesUsername: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_GitHubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
           KIT_VERSION: ${{ steps.ver.outputs.kit_version }}
         run: |
           $versionArg = @()
           if ($env:KIT_VERSION) { $versionArg = @("-PkitVersion=$env:KIT_VERSION") }
-          ./gradlew.bat --no-daemon publish @versionArg
+          ./gradlew.bat --no-daemon --configuration-cache publish @versionArg
       - name: Publish build-logic plugin to GitHub Packages
         env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ORG_GRADLE_PROJECT_GitHubPackagesUsername: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_GitHubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
           KIT_VERSION: ${{ steps.ver.outputs.kit_version }}
         run: |
           $versionArg = @()
           if ($env:KIT_VERSION) { $versionArg = @("-PkitVersion=$env:KIT_VERSION") }
-          ./gradlew.bat --no-daemon -p build-logic publish @versionArg
+          ./gradlew.bat --no-daemon --configuration-cache -p build-logic publish @versionArg
       # 利用側アプリの CI と同じく、トークンで maven.pkg.github.com から POM を引けるかを確かめる。
       # プラグインは、利用側の plugins { id(...) version ... } が引くマーカーも見る。
       # トークンはファイルに書かず、ヘッダーとしてだけ渡す。

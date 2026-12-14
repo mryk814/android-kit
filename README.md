@@ -34,8 +34,8 @@
 色と用語の正本は kotoba の `ishou/tokens.json`。`core-ui/ishou/tokens.json` がその写しで、写し元は `core-ui/ishou/upstream.properties`（`ref` は kotoba の `main`）。
 
 ```bash
-./gradlew :core-ui:checkIshouTokensUpstream   # 正本と写しが同じか（gh の認証が要る）
-./gradlew :core-ui:syncIshouTokens            # 正本から写し直す
+./gradlew --no-configuration-cache :core-ui:checkIshouTokensUpstream  # gh の認証が要る
+./gradlew --no-configuration-cache :core-ui:syncIshouTokens           # 正本から写し直す
 ./gradlew :core-ui:generateIshouResources    # 写しから色のリソース（res/values*/ishou_colors.xml）を作り直す
 ./gradlew :core-ui:testDebugUnitTest          # 写しと Kotlin の食い違いを IshouTokensSyncTest が列挙する
 ```
@@ -65,7 +65,7 @@
 go run ./cmd/kotoba-copy -set okuri -to ../android-kit/core-sync/okuri
 # android-kit で
 ./gradlew :core-sync:testDebugUnitTest   # OutboxPolicyTableTest が表の全行で OutboxPolicy.classify を照合する
-./gradlew :core-sync:checkOkuriUpstream  # 正本と写しが同じか（gh の認証が要る）
+./gradlew --no-configuration-cache :core-sync:checkOkuriUpstream  # gh の認証が要る
 ```
 
 - 表に新しい返事や分け方が増えると、`OutboxPolicyTableTest` が「知らない」で落ちる。`OutboxPolicy.classify` と試験の対応に足す。
@@ -130,9 +130,15 @@ dependencies {
 }
 ```
 
+## パッケージを公開する側の資格情報
+
+GitHub Actions では既存の actor / トークンを公開時だけ Gradle に渡す。手元から公開する場合は、Gradle ユーザーホームの `gradle.properties` に `GitHubPackagesUsername` / `GitHubPackagesPassword` を設定するか、対応する `ORG_GRADLE_PROJECT_` 付き環境変数を使う。旧 `gpr.user` / `gpr.key` からの切り替えは公開側だけで、上の利用側アプリの設定は変更不要。
+
 ## 検証コマンド
 
+Configuration cache は通常のビルドで既定有効。`gh` で正本を照合・同期するタスクは、上記のとおり `--no-configuration-cache` で実行する。
+
 ```bash
-./gradlew testDebugUnitTest assembleDebug
+./gradlew testDebugUnitTest assembleDebug lintDebug
 ./gradlew -p build-logic test
 ```
