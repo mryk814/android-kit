@@ -1,6 +1,7 @@
 import ishou.CheckIshouResources
 import ishou.GenerateIshouResources
 import java.util.Properties
+import org.gradle.api.credentials.PasswordCredentials
 
 plugins {
     id("com.android.library")
@@ -81,7 +82,7 @@ tasks.register("checkIshouTokensUpstream") {
         val mine = local.asFile.readText().replace("\r\n", "\n")
         if (mine != upstream.get().replace("\r\n", "\n")) {
             throw GradleException(
-                "kotoba の tokens.json が写しと違う。`./gradlew :core-ui:syncIshouTokens` で写し、" +
+                "kotoba の tokens.json が写しと違う。`./gradlew --no-configuration-cache :core-ui:syncIshouTokens` で写し、" +
                     "`./gradlew :core-ui:testDebugUnitTest` が示す食い違いを Kotlin 側で直す。",
             )
         }
@@ -135,10 +136,7 @@ afterEvaluate {
             maven {
                 name = "GitHubPackages"
                 url = uri("https://maven.pkg.github.com/mryk814/android-kit")
-                credentials {
-                    username = System.getenv("GITHUB_ACTOR") ?: findProperty("gpr.user")?.toString() ?: ""
-                    password = System.getenv("GITHUB_TOKEN") ?: findProperty("gpr.key")?.toString() ?: ""
-                }
+                credentials(PasswordCredentials::class)
             }
         }
     }
