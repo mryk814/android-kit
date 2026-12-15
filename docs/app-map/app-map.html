@@ -1,0 +1,1501 @@
+<!doctype html>
+<!-- 生成物。手で直さない。正本は docs/app-map/map.yaml、作り直しは env-map app render -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>android-kit アプリ内の地図</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#f6f3ec;
+  --card:#fffdf8;
+  --zone:#efe9da;
+  --border:#dcd5c5;
+  --border-strong:#8a7f63;
+  --text:#1f2328;
+  --muted:#6b6559;
+  --sub:#8a8577;
+  --read:#1d6fa5;
+  --write:#2e7d32;
+  --ask:#7b4fa2;
+  --bypass:#c62828;
+  --missing:#c47f00;
+  --dead:#7a7770;
+  --ok-bg:#e8f3ea;
+  --ng-bg:#fdecea;
+  --warn-bg:#fef6e0;
+  --plan-bg:#e8f1fb;
+  --dead-bg:#eceae4;
+  --accent:#4a463d;
+  --blue:#2a6fb0;
+}
+body{margin:0;font-family:"Yu Gothic UI","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;background:#ece6d8;padding:1px 5px;border-radius:4px}
+
+.wrap{max-width:1500px;margin:0 auto;padding:14px 14px 36px}
+header.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+h1{font-size:20px;margin:0 0 2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge-proto{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#e5decb;color:#5a5240}
+.meta{font-size:12px;color:var(--muted)}
+
+/* 検索・操作バー */
+.tools{position:relative;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+#q{flex:1;min-width:170px;max-width:290px;padding:7px 10px;border:1px solid #d9d3c3;border-radius:8px;background:#fff;font:inherit;font-size:13px}
+.seg{display:inline-flex;background:#e8e1d1;border-radius:8px;padding:2px;gap:2px}
+.seg button{font-size:12px;font-weight:700;padding:5px 9px;border-radius:6px;color:var(--muted);white-space:nowrap}
+.seg button.active{background:#fffdf8;color:var(--text);box-shadow:0 1px 3px #0001}
+.switch{font-size:12px;color:var(--accent);display:flex;align-items:center;gap:5px;white-space:nowrap;background:#fff;border:1px solid var(--border);padding:6px 10px;border-radius:8px;cursor:pointer;user-select:none}
+.btn-copy-all{margin-left:auto;font-size:12px;font-weight:700;padding:7px 12px;border-radius:8px;background:var(--accent);color:#fffdf8;display:inline-flex;align-items:center;gap:6px}
+.btn-copy-all:hover{opacity:.88}
+.btn-copy-all .cnt{background:#d08a00;color:#fff;font-size:11px;padding:1px 6px;border-radius:999px}
+.results{position:absolute;top:40px;left:0;z-index:40;list-style:none;margin:0;padding:6px;background:#fff;border:1px solid #d9d3c3;border-radius:10px;box-shadow:0 8px 24px #0002;max-height:55vh;overflow:auto;width:min(440px,92vw);display:none}
+.results.open{display:block}
+.results li button{width:100%;padding:6px 8px;border-radius:6px;display:flex;align-items:center;gap:8px;font-size:13px}
+.results li button:hover{background:#f4efe2}
+.results small{color:var(--sub);margin-left:auto;font-size:11px}
+
+/* 前回からの差分 & ゴールデンパス健全率帯 */
+.diff-strip{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:8px 12px;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
+.diff-chip{display:inline-flex;align-items:center;gap:5px;background:#f4efe2;border:1px solid #e2dac6;border-radius:8px;padding:3px 8px;font-weight:600}
+.diff-chip.good{background:var(--ok-bg);border-color:#c6e2ca;color:var(--write)}
+.diff-chip.bad{background:var(--ng-bg);border-color:#f2c4c0;color:var(--bypass)}
+.diff-chip.warn{background:var(--warn-bg);border-color:#ebd494;color:var(--missing)}
+.diff-delta{font-size:11px;font-weight:700;padding:0 4px;border-radius:4px;background:#fff8}
+
+/* いま気にすること */
+.sec-label{font-size:11px;font-weight:700;color:var(--border-strong);letter-spacing:.06em;margin:10px 0 6px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+@media (max-width:980px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:540px){.cards{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:12px;padding:10px 12px;border:1px solid var(--border);border-top:4px solid;display:flex;flex-direction:column;gap:5px;min-width:0}
+.card.red{border-top-color:var(--bypass)}
+.card.amber{border-top-color:#d08a00}
+.card.blue{border-top-color:var(--read)}
+.card.grey{border-top-color:#8a8577}
+.card .ctop{display:flex;align-items:baseline;gap:8px}
+.card .ctop b{font-size:24px;line-height:1}
+.card.red .ctop b{color:var(--bypass)}
+.card.amber .ctop b{color:var(--missing)}
+.card.blue .ctop b{color:var(--read)}
+.card.grey .ctop b{color:var(--dead)}
+.card .ctop span{font-weight:700;font-size:13px}
+.card .csub{font-size:11px;color:var(--muted)}
+.card ul{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:3px}
+.card li button{font-size:12px;color:var(--blue);padding:1px 0;display:flex;align-items:center;gap:5px;width:100%}
+.card li button:hover{text-decoration:underline}
+
+/* タブ */
+.tabs{display:flex;gap:4px;margin:14px 0 10px;border-bottom:1px solid #dfd9c8;overflow-x:auto}
+.tabs button{padding:7px 14px;font-size:13px;font-weight:700;color:var(--border-strong);border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--text);border-color:var(--text)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* 体験パスバー */
+.routes-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+.rlbl{font-size:12px;font-weight:700;color:var(--accent);margin-right:2px;display:inline-flex;align-items:center;gap:3px}
+.route-btn{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:#fff;color:var(--accent);transition:all .15s;display:inline-flex;align-items:center;gap:5px}
+.route-btn:hover{background:#f3ede0}
+.route-btn.active{background:var(--accent);color:#fffdf8;border-color:var(--accent)}
+.route-btn.warn-route{border-color:#e8bcbc}
+.route-btn.warn-route.active{background:var(--bypass);border-color:var(--bypass)}
+.route-btn.broken-route{border-color:#e8c57a}
+.route-btn.broken-route.active{background:var(--missing);border-color:var(--missing)}
+.hdot{width:8px;height:8px;border-radius:999px;display:inline-block;flex:none}
+.hdot.healthy{background:var(--write)}
+.hdot.detour{background:var(--bypass)}
+.hdot.broken{background:var(--missing)}
+.route-clear{margin-left:auto;font-size:11.5px;color:var(--muted);text-decoration:underline}
+
+.route-banner{display:none;margin-bottom:10px;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid var(--border);border-left:4px solid var(--blue);font-size:12px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.route-banner.show{display:flex}
+.route-banner.has-warn{border-left-color:var(--bypass);background:#fffafa}
+.route-banner.has-broken{border-left-color:var(--missing);background:#fffdf4}
+.route-banner b{font-size:13px}
+.step-nav{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+/* 見取り図 + 右パネル */
+.main-split{display:grid;grid-template-columns:1fr 375px;gap:12px;align-items:start}
+@media (max-width:1080px){.main-split{grid-template-columns:1fr}}
+
+.board-wrap{position:relative;min-width:0}
+#svg-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:15;overflow:visible}
+@keyframes flowDash{to{stroke-dashoffset:-24}}
+.flow-anim{animation:flowDash 1.1s linear infinite}
+
+.floorplan{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;position:relative;z-index:2}
+.floorplan.vertical{grid-template-columns:1fr;gap:46px}
+.floorplan.vertical .zone-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.floorplan.vertical .work-split{display:grid;grid-template-columns:1.35fr 1fr;gap:10px}
+@media (max-width:620px){.floorplan.vertical .work-split{grid-template-columns:1fr}}
+.floorplan:not(.vertical) .zone-grid{display:flex;flex-direction:column;gap:8px}
+.floorplan:not(.vertical) .work-split{display:flex;flex-direction:column;gap:8px}
+.floorplan.vertical .sub-group .zone-grid{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px}
+
+.zone{background:var(--zone);border:1.5px solid #c9bfa7;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.zone.z-boundary{background:#f3ebdc;border-style:dashed;border-color:#b29a6b}
+.zone.z-store{background:#eae6dc;border-color:#9e9684}
+.zone-head{display:flex;flex-direction:column;gap:1px}
+.zone-head h3{margin:0;font-size:13px;color:#524934;display:flex;align-items:center;gap:5px}
+.zone-head small{font-size:11px;color:var(--muted)}
+.sub-group{background:#f9f6ef;border:1px solid #dfd8c6;border-radius:10px;padding:7px;display:flex;flex-direction:column;gap:6px}
+.sub-group-title{font-size:11px;font-weight:700;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}
+
+/* タイル（札） */
+.tile{position:relative;background:var(--card);border:1px solid var(--border);border-left:4px solid var(--border-strong);border-radius:9px;padding:7px 8px;display:flex;flex-direction:column;gap:3px;transition:transform .12s,box-shadow .12s,opacity .15s;width:100%;z-index:3}
+.tile:hover{box-shadow:0 3px 10px #00000018;transform:translateY(-1px);z-index:18}
+.tile.selected{outline:2px solid var(--text);box-shadow:0 4px 14px #00000022;z-index:19}
+.tile.connected{box-shadow:0 2px 8px #00000014;z-index:16}
+.tile.dimmed{opacity:.26}
+.tile.dead-tile{opacity:.62;border-style:dashed;background:#f4f2ec}
+.tile.cat-entry{border-left-color:#3a7ca5}
+.tile.cat-boundary{border-left-color:#c97b1a}
+.tile.cat-domain{border-left-color:#2e7d32}
+.tile.cat-worker{border-left-color:#7b4fa2}
+.tile.cat-store{border-left-color:#5c5346}
+.tile.cat-ext{border-left-color:#657582}
+.tile.has-alert{background:#fffaf9}
+.tile.step-focus{outline:2.5px solid var(--blue);box-shadow:0 0 0 4px #2a6fb026;z-index:20}
+.tile.step-focus.warn-step{outline-color:var(--bypass);box-shadow:0 0 0 4px #c6282826}
+
+.t-top{display:flex;align-items:center;gap:6px;min-width:0}
+.t-ic{width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none;background:#efe9da;color:var(--accent)}
+.tile.cat-entry .t-ic{background:#e4eff7;color:#286187}
+.tile.cat-boundary .t-ic{background:#faeede;color:#a86411}
+.tile.cat-domain .t-ic{background:#e5f2e7;color:#256b29}
+.tile.cat-worker .t-ic{background:#efe8f7;color:#663e8c}
+.tile.cat-store .t-ic{background:#eae5da;color:#4f473c}
+.tile.cat-ext .t-ic{background:#e6ebef;color:#4a5a66}
+.t-ic.has-logo{background:#fff !important;border:1px solid #e2dccb}
+.ic-svg{width:1em;height:1em;display:inline-block;vertical-align:-0.15em;flex:none}
+.ic-img{width:15px;height:15px;object-fit:contain;display:inline-block;flex:none;border-radius:3px}
+.t-name{font-weight:700;font-size:12.5px;line-height:1.25;flex:1;min-width:0}
+.t-sub{font-size:11px;color:var(--muted);line-height:1.3}
+.t-badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.data-chips{display:flex;gap:3px;flex-wrap:wrap;margin-top:4px;padding-top:4px;border-top:1px dashed #e2dccb}
+.dchip{font-size:10px;background:#f3efe4;border:1px solid #ddd5c2;color:#4a4438;padding:1px 5px;border-radius:4px}
+
+.pill{font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;line-height:1.3;display:inline-flex;align-items:center;gap:3px}
+.pill.ng{background:var(--ng-bg);color:var(--bypass)}
+.pill.warn{background:var(--warn-bg);color:var(--missing)}
+.pill.ok{background:var(--ok-bg);color:var(--write)}
+.pill.plan{background:var(--plan-bg);color:var(--read)}
+.pill.dead{background:var(--dead-bg);color:var(--dead)}
+.pill.meta{background:#eee9dc;color:#5f5848;font-weight:500}
+.pill.hub{background:#f3e6d3;color:#8a4f00}
+.pill.bloat{background:#fdecea;color:#a01c1c;border:1px solid #f2c4c0}
+.pill.inferred{background:#f0ebf8;color:#5d3f88;border:1px solid #d8cbe9}
+.pill.stale{background:#fff3cd;color:#855800;border:1px solid #ebd494}
+.pill.memo{background:#2a6fb0;color:#fff}
+
+.step-badge{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:999px;background:var(--text);color:#fff;font-size:11px;font-weight:700;display:none;align-items:center;justify-content:center;box-shadow:0 2px 6px #0003;z-index:22}
+.tile.in-route .step-badge{display:flex}
+.tile.in-route.warn-step .step-badge{background:var(--bypass)}
+
+/* 凡例 */
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--accent);margin-top:8px;padding:7px 10px;background:var(--card);border:1px solid var(--border);border-radius:8px}
+.lg-item{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.lg-line{width:22px;height:0;border-top:2.8px solid}
+.lg-line.read{border-color:var(--read)}
+.lg-line.write{border-color:var(--write)}
+.lg-line.ask{border-color:var(--ask)}
+.lg-line.bypass{border-color:var(--bypass);border-top-style:dashed}
+.lg-line.missing{border-color:var(--missing);border-top-style:dashed}
+
+/* 右の頁（詳細パネル / Fold 下部シート） */
+.drawer{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+@media (max-width:1080px){
+  .drawer.sheet-open{position:fixed;left:10px;right:10px;bottom:10px;top:auto;max-height:54vh;z-index:60;box-shadow:0 -8px 28px #0003;border:1.5px solid var(--border-strong)}
+}
+.drawer-empty{color:var(--muted);font-size:13px;padding:4px 2px}
+.drawer-empty h3{margin:0 0 8px;font-size:15px;color:var(--text)}
+.drawer-empty ul{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
+.d-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+.d-head h2{margin:0;font-size:16.5px;line-height:1.3;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.d-close{font-size:12px;color:var(--muted);padding:3px 7px;border:1px solid var(--border);border-radius:6px;flex:none}
+.d-close:hover{background:#f3ede0}
+.d-meta{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.d-desc{font-size:12.5px;color:var(--text);margin:0 0 10px;line-height:1.55}
+.d-alert{background:var(--ng-bg);border:1px solid #f2c4c0;border-radius:8px;padding:8px 10px;font-size:12px;color:#7f1d1d;margin-bottom:10px}
+.d-alert.warn{background:var(--warn-bg);border-color:#ebd494;color:#6e4900}
+.d-sec{margin-top:12px;padding-top:10px;border-top:1px solid #ece6d8}
+.d-sec h4{margin:0 0 6px;font-size:12px;color:var(--border-strong);letter-spacing:.04em}
+.refs-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;font-size:11.5px}
+.ref-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:6px;background:#f2ece0;border:1px solid #ddd5c2;font-size:11px;color:var(--text)}
+.ref-pill.missing-ref{background:var(--ng-bg);border-color:#f2c4c0;color:var(--bypass)}
+.link-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.link-row{background:#f8f5ed;border:1px solid #e6dfd0;border-radius:8px;padding:7px 9px;font-size:12px}
+.link-row.step-clickable{cursor:pointer}
+.link-row.step-clickable:hover{background:#f2ecdc}
+.link-row.step-active{background:#eef5fc;border-color:var(--blue)}
+.link-row.step-active.step-warn-row{background:#fff5f5;border-color:var(--bypass)}
+.link-row .lr-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.link-row .lr-target{color:var(--blue);font-weight:700;display:inline-flex;align-items:center;gap:4px}
+.link-row .lr-target:hover{text-decoration:underline}
+.link-row .lr-note{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+.link-row .lr-pain{font-size:11px;color:var(--bypass);margin-top:3px;font-weight:700;display:flex;align-items:center;gap:4px}
+.verb-tag{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px;color:#fff}
+.verb-tag.read{background:var(--read)}
+.verb-tag.write{background:var(--write)}
+.verb-tag.ask{background:var(--ask)}
+.verb-tag.bypass{background:var(--bypass)}
+.verb-tag.missing{background:var(--missing)}
+.verb-tag.dead{background:var(--dead)}
+
+/* ファイル肥大バー */
+.file-bar-row{background:#f8f5ed;border:1px solid #e6dfd0;border-radius:8px;padding:7px 9px;margin-bottom:6px}
+.fb-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.fb-path{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;font-weight:700;color:var(--text);word-break:break-all}
+.fb-stat{font-size:11.5px;font-weight:700;color:var(--bypass);white-space:nowrap}
+.fb-track{height:7px;background:#e6dfd0;border-radius:999px;overflow:hidden;margin:5px 0}
+.fb-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#d08a00,#c62828)}
+.fb-funcs{font-size:11px;color:var(--muted);line-height:1.45}
+
+/* 違和感メモ */
+.memo-box{margin-top:12px;padding-top:10px;border-top:1px solid #ece6d8}
+.memo-box h4{margin:0 0 6px;font-size:12px;color:var(--border-strong);letter-spacing:.04em}
+.memo-box textarea{width:100%;min-height:58px;padding:7px 8px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:12px;resize:vertical;background:#fff}
+.memo-actions{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.btn-sm{font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:7px;border:1px solid var(--border);background:#fff;color:var(--accent);display:inline-flex;align-items:center;gap:4px}
+.btn-sm.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn-sm:hover{opacity:.88}
+.saved-memos{margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.saved-memo-item{background:#eef5fc;border:1px solid #c9dff5;border-radius:7px;padding:5px 8px;font-size:11.5px;display:flex;justify-content:space-between;gap:6px;align-items:flex-start}
+.saved-memo-item button{color:var(--muted);font-size:11px;flex:none}
+
+/* データと一生（ライフサイクル） */
+.lineage-bar{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lineage-chip{display:inline-flex;align-items:center;gap:4px;background:#f4efe2;border:1px solid #ddd5c2;border-radius:7px;padding:3px 7px;font-size:11.5px}
+.data-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:980px){.data-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:600px){.data-grid{grid-template-columns:1fr}}
+.data-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.data-card h3{margin:0;font-size:14.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.data-sample{background:#f4efe2;border:1px dashed #cfc6b2;border-radius:8px;padding:7px 9px;font-size:12px;color:#3d372b;line-height:1.5}
+.lc-steps{display:flex;flex-direction:column;gap:6px}
+.lc-step{background:#f9f6ef;border:1px solid #e6dfd0;border-left:3.5px solid var(--border-strong);border-radius:8px;padding:6px 8px;font-size:12px}
+.lc-step.s-origin{border-left-color:var(--write)}
+.lc-step.s-store{border-left-color:#5c5346}
+.lc-step.s-use{border-left-color:var(--read)}
+.lc-step.s-life{border-left-color:var(--ask)}
+.lc-title{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lc-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.lc-list li{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.lc-node-btn{font-weight:700;color:var(--blue);font-size:11.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.lc-node-btn:hover{text-decoration:underline}
+.data-foot{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px;border-top:1px solid #ece6d8}
+.mtx-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+
+/* テーブル系 */
+.table-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;overflow-x:auto}
+table.mtx{width:100%;border-collapse:collapse;font-size:12.5px}
+table.mtx th,table.mtx td{border:1px solid #e5dfd0;padding:7px 8px;text-align:left;vertical-align:top}
+table.mtx th{background:#f2ece0;color:#4a463d;font-weight:700;white-space:nowrap}
+table.mtx td.cell-btn{text-align:center;cursor:pointer;white-space:nowrap}
+table.mtx td.cell-btn:hover{background:#f3ede0}
+.rw-r{color:var(--read);font-weight:700}
+.rw-w{color:var(--write);font-weight:700}
+.rw-rw{color:var(--write);font-weight:700;background:#eef7f0}
+.rw-ng{color:var(--bypass);font-weight:700;background:#fdecea}
+.rw-miss{color:var(--missing);font-weight:700;background:#fef6e0}
+.rw-none{color:#bbb}
+
+.bloat-filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (max-width:780px){.grid-2{grid-template-columns:1fr}}
+.info-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.info-card h3{margin:0 0 6px;font-size:14px;color:var(--accent);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.info-card p,.info-card li{font-size:12.5px;color:var(--text);line-height:1.55}
+.info-card ul{margin:6px 0 0;padding-left:18px}
+
+.toast{position:fixed;bottom:16px;right:16px;background:#1f2328;color:#fff;padding:8px 14px;border-radius:8px;font-size:12.5px;box-shadow:0 6px 20px #0003;opacity:0;pointer-events:none;transition:opacity .2s;z-index:100}
+.toast.show{opacity:1}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>android-kit アプリ内の地図 <span class="badge-proto">app-map</span></h1>
+      <div class="meta">個人Androidアプリ群の共通3モジュール・署名プラグイン・kotoba正本同期・配布の見取り図 — リポジトリ: mryk814/android-kit ・ 計測日: 2026-12-15 (16020dd) ・ 箱 13・線 18 ・ 標準設計図(Mermaid): docs/app-map/DIAGRAMS.md</div>
+    </div>
+  </header>
+
+  <div class="tools">
+    <input id="q" type="search" placeholder="さがす（箱・ファイル名・データ・#番号 など）" aria-label="さがす" autocomplete="off">
+    <div class="seg" id="line-mode" role="group" aria-label="線の表示モード">
+      <button type="button" data-mode="all" class="active">全線表示</button>
+      <button type="button" data-mode="pain">痛みだけ</button>
+      <button type="button" data-mode="focus">選択時のみ</button>
+    </div>
+    <div class="seg" id="layout-mode" role="group" aria-label="向き">
+      <button type="button" data-layout="vertical">縦4段（上↓下）</button>
+      <button type="button" data-layout="horizontal">横4列（左→右）</button>
+    </div>
+    <label class="switch"><input id="toggle-dead" type="checkbox"> 枯れも出す</label>
+    <button id="btn-copy-all" class="btn-copy-all" type="button">違和感メモをAIへコピー <span id="memo-cnt" class="cnt">0</span></button>
+    <ul id="search-results" class="results"></ul>
+  </div>
+
+  <div class="diff-strip" id="diff-strip"></div>
+
+  <div class="sec-label">いま気にすること（実測・ベースライン・鮮度から）</div>
+  <section class="cards" id="alert-cards"></section>
+
+  <nav class="tabs" role="tablist" aria-label="見方">
+    <button type="button" role="tab" aria-selected="true" data-tab="floor">見取り図</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="data">データと一生</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="bloat">ファイル・関数の肥大</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="matrix">読み書き表</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="boundary">権限と境界</button>
+  </nav>
+
+  <section id="tab-floor" class="tab-panel active">
+    <div class="routes-bar" id="routes-bar"></div>
+    <div class="route-banner" id="route-banner"></div>
+
+    <div class="main-split">
+      <div>
+        <div class="board-wrap" id="board-wrap">
+          <svg id="svg-links" aria-hidden="true"></svg>
+          <div class="floorplan" id="floorplan"></div>
+        </div>
+        <div class="legend">
+          <span class="lg-item"><span class="lg-line read"></span>青：読む・取る</span>
+          <span class="lg-item"><span class="lg-line write"></span>緑：書く・保存</span>
+          <span class="lg-item"><span class="lg-line ask"></span>紫：重い仕事を頼む</span>
+          <span class="lg-item"><span class="lg-line bypass"></span>赤破線：迂回・ルール違反</span>
+          <span class="lg-item"><span class="lg-line missing"></span>黄破線：途切れ・未開通</span>
+          <span style="color:var(--muted);margin-left:auto">※ 箱にホバー／クリックすると矢印の上に日本語ラベルが出ます</span>
+        </div>
+      </div>
+      <aside class="drawer" id="drawer" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <section id="tab-data" class="tab-panel">
+    <p class="meta" style="margin:0 0 8px">データ棚ごとに <b>①どこから取る・生まれる → ②どこに貯まる → ③どこで使う → ④控えと寿命</b> の一生を並べました。</p>
+    <div class="bloat-filters" id="data-filters"></div>
+    <div id="data-lineage" class="lineage-bar"></div>
+    <div class="data-grid" id="data-cards"></div>
+  </section>
+
+  <section id="tab-bloat" class="tab-panel">
+    <p class="meta" style="margin:0 0 8px">見取り図の箱の中にある<b>特に大きいファイル・関数が集中している箇所</b>の実測値です。</p>
+    <div class="bloat-filters" id="bloat-filters"></div>
+    <div id="bloat-list"></div>
+  </section>
+
+  <section id="tab-matrix" class="tab-panel">
+    <div class="table-card">
+      <div class="mtx-head">
+        <p class="meta" style="margin:0">どの入口・仕事が、どのデータ棚・置き場に<b>生成/書込・利用/読取</b>しているか。マスを押すと詳細や見取り図へ飛びます。</p>
+        <div class="seg" id="rw-mode" role="group" aria-label="読み書き表の粒度"></div>
+      </div>
+      <table class="mtx" id="rw-table"></table>
+    </div>
+  </section>
+
+  <section id="tab-boundary" class="tab-panel">
+    <div class="grid-2" id="boundary-cards"></div>
+  </section>
+</div>
+
+<div id="toast" class="toast"></div>
+<script type="application/json" id="app-map-data">{"repo":"mryk814/android-kit","branch":"main","title":"android-kit アプリ内の地図","subtitle":"個人Androidアプリ群の共通3モジュール・署名プラグイン・kotoba正本同期・配布の見取り図","capturedAt":"2026-12-15","commit":"16020dd","icons":{"file-text":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/>\u003cpath d=\"M14 2v5a1 1 0 0 0 1 1h5M10 9H8m8 4H8m8 4H8\"/>\u003c/g>"},"flask-conical":{"type":"svg","body":"\u003cpath fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2M6.453 15h11.094M8.5 2h7\"/>"},"alert-triangle":{"type":"svg","body":"\u003cpath fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"m21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4m0 4h.01\"/>"},"x-circle":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003ccircle cx=\"12\" cy=\"12\" r=\"10\"/>\u003cpath d=\"m15 9l-6 6m0-6l6 6\"/>\u003c/g>"},"star":{"type":"svg","body":"\u003cpath fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"/>"},"box":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/>\u003cpath d=\"m3.3 7l8.7 5l8.7-5M12 22V12\"/>\u003c/g>"},"route":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15\"/>\u003ccircle cx=\"18\" cy=\"19\" r=\"3\"/>\u003ccircle cx=\"6\" cy=\"5\" r=\"3\"/>\u003c/g>"},"shield":{"type":"svg","body":"\u003cpath fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>"},"shield-check":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>\u003cpath d=\"m9 12l2 2l4-4\"/>\u003c/g>"},"search":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"m21 21l-4.34-4.34\"/>\u003ccircle cx=\"11\" cy=\"11\" r=\"8\"/>\u003c/g>"},"copy":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003crect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/>\u003cpath d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>\u003c/g>"},"check-circle-2":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003ccircle cx=\"12\" cy=\"12\" r=\"10\"/>\u003cpath d=\"m16 9l-5.5 5.5L8 12\"/>\u003c/g>"},"circle-alert":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003ccircle cx=\"12\" cy=\"12\" r=\"10\"/>\u003cpath d=\"M12 8v4m0 4h.01\"/>\u003c/g>"},"database":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/>\u003cpath d=\"M3 5v14a9 3 0 0 0 18 0V5\"/>\u003cpath d=\"M3 12a9 3 0 0 0 18 0\"/>\u003c/g>"},"layers":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/>\u003cpath d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/>\u003cpath d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/>\u003c/g>"},"arrow-right":{"type":"svg","body":"\u003cpath fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M5 12h14m-7-7l7 7l-7 7\"/>"},"chevron-left":{"type":"svg","body":"\u003cpath fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"m15 18l-6-6l6-6\"/>"},"chevron-right":{"type":"svg","body":"\u003cpath fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"m9 18l6-6l-6-6\"/>"},"smartphone":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003crect width=\"12\" height=\"20\" x=\"6\" y=\"2\" rx=\"2\" ry=\"2\"/>\u003cpath d=\"M12 18h.01\"/>\u003c/g>"},"terminal":{"type":"svg","body":"\u003cpath fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M12 19h8M4 17l6-6l-6-6\"/>"},"logo:github-actions":{"type":"img","uri":"data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjMjA4OEZGIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+R2l0SHViIEFjdGlvbnM8L3RpdGxlPjxwYXRoIGQ9Ik0xMC45ODQgMTMuODM2YS41LjUgMCAwIDEtLjM1My0uMTQ2bC0uNzQ1LS43NDNhLjUuNSAwIDEgMSAuNzA2LS43MDhsLjM5Mi4zOTEgMS4xODEtMS4xOGEuNS41IDAgMCAxIC43MDguNzA3bC0xLjUzNSAxLjUzM2EuNTA0LjUwNCAwIDAgMS0uMzU0LjE0NnptOS4zNTMtLjE0N2wxLjUzNC0xLjUzMmEuNS41IDAgMCAwLS43MDctLjcwN2wtMS4xODEgMS4xOC0uMzkyLS4zOTFhLjUuNSAwIDEgMC0uNzA2LjcwOGwuNzQ2Ljc0M2EuNDk3LjQ5NyAwIDAgMCAuNzA2LS4wMDF6TTQuNTI3IDcuNDUybDIuNTU3LTEuNTg1QTEgMSAwIDAgMCA3LjA5IDQuMTdMNC41MzMgMi41NkExIDEgMCAwIDAgMyAzLjQwNnYzLjE5NmExLjAwMSAxLjAwMSAwIDAgMCAxLjUyNy44NXptMi4wMy0yLjQzNkw0IDYuNjAyVjMuNDA2bDIuNTU3IDEuNjF6TTI0IDEyLjVjMCAxLjkzLTEuNTcgMy41LTMuNSAzLjVhMy41MDMgMy41MDMgMCAwIDEtMy40Ni0zaC0yLjA4YTMuNTAzIDMuNTAzIDAgMCAxLTMuNDYgMyAzLjUwMiAzLjUwMiAwIDAgMS0zLjQ2LTNoLS41NThjLS45NzIgMC0xLjg1LS4zOTktMi40ODItMS4wNDJWMTdjMCAxLjY1NCAxLjM0NiAzIDMgM2guMDRjLjI0NC0xLjY5MyAxLjctMyAzLjQ2LTMgMS45MyAwIDMuNSAxLjU3IDMuNSAzLjVTMTMuNDMgMjQgMTEuNSAyNGEzLjUwMiAzLjUwMiAwIDAgMS0zLjQ2LTNIOGMtMi4yMDYgMC00LTEuNzk0LTQtNFY5Ljg5OUE1LjAwOCA1LjAwOCAwIDAgMSAwIDVjMC0yLjc1NyAyLjI0My01IDUtNXM1IDIuMjQzIDUgNWE1LjAwNSA1LjAwNSAwIDAgMS00Ljk1MiA0Ljk5OEEyLjQ4MiAyLjQ4MiAwIDAgMCA3LjQ4MiAxMmguNTU4Yy4yNDQtMS42OTMgMS43LTMgMy40Ni0zYTMuNTAyIDMuNTAyIDAgMCAxIDMuNDYgM2gyLjA4YTMuNTAzIDMuNTAzIDAgMCAxIDMuNDYtM2MxLjkzIDAgMy41IDEuNTcgMy41IDMuNXptLTE1IDhjMCAxLjM3OCAxLjEyMiAyLjUgMi41IDIuNXMyLjUtMS4xMjIgMi41LTIuNS0xLjEyMi0yLjUtMi41LTIuNVM5IDE5LjEyMiA5IDIwLjV6TTUgOWMyLjIwNiAwIDQtMS43OTQgNC00UzcuMjA2IDEgNSAxIDEgMi43OTQgMSA1czEuNzk0IDQgNCA0em05IDMuNWMwLTEuMzc4LTEuMTIyLTIuNS0yLjUtMi41UzkgMTEuMTIyIDkgMTIuNXMxLjEyMiAyLjUgMi41IDIuNSAyLjUtMS4xMjIgMi41LTIuNXptOSAwYzAtMS4zNzgtMS4xMjItMi41LTIuNS0yLjVTMTggMTEuMTIyIDE4IDEyLjVzMS4xMjIgMi41IDIuNSAyLjUgMi41LTEuMTIyIDIuNS0yLjV6bS0xMyA4YS41LjUgMCAxIDAgMSAwIC41LjUgMCAwIDAtMSAwem0yIDBhLjUuNSAwIDEgMCAxIDAgLjUuNSAwIDAgMC0xIDB6bTEyIDBjMCAxLjkzLTEuNTcgMy41LTMuNSAzLjVhMy41MDMgMy41MDMgMCAwIDEtMy40Ni0zLjAwMmMtLjAwNy4wMDEtLjAxMy4wMDUtLjAyMS4wMDVsLS41MDYuMDE3aC0uMDE3YS41LjUgMCAwIDEtLjAxNi0uOTk5bC41MDYtLjAxN2MuMDE4LS4wMDIuMDM1LjAwNi4wNTIuMDA3QTMuNTAzIDMuNTAzIDAgMCAxIDIwLjUgMTdjMS45MyAwIDMuNSAxLjU3IDMuNSAzLjV6bS0xIDBjMC0xLjM3OC0xLjEyMi0yLjUtMi41LTIuNVMxOCAxOS4xMjIgMTggMjAuNXMxLjEyMiAyLjUgMi41IDIuNSAyLjUtMS4xMjIgMi41LTIuNXoiLz48L3N2Zz4="},"wifi":{"type":"svg","body":"\u003cpath fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.859a10 10 0 0 1 14 0m-10.5 3.57a5 5 0 0 1 7 0\"/>"},"refresh-cw":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M3 12a9 9 0 0 1 9-9a9.75 9.75 0 0 1 6.74 2.74L21 8\"/>\u003cpath d=\"M21 3v5h-5m5 4a9 9 0 0 1-9 9a9.75 9.75 0 0 1-6.74-2.74L3 16\"/>\u003cpath d=\"M8 16H3v5\"/>\u003c/g>"},"palette":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M12 22a1 1 0 0 1 0-20a10 9 0 0 1 10 9a5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\"/>\u003ccircle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/>\u003ccircle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/>\u003ccircle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/>\u003ccircle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>\u003c/g>"},"cog":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M11 10.27L7 3.34m4 10.39l-4 6.93M12 22v-2m0-18v2m2 8h8m-5 8.66l-1-1.73m1-15.59l-1 1.73M2 12h2m16.66 5l-1.73-1m1.73-9l-1.73 1M3.34 17l1.73-1M3.34 7l1.73 1\"/>\u003ccircle cx=\"12\" cy=\"12\" r=\"2\"/>\u003ccircle cx=\"12\" cy=\"12\" r=\"8\"/>\u003c/g>"},"book-open":{"type":"svg","body":"\u003cpath fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M12 5v16m8.001-2A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2a5 5 0 0 1 4-2z\"/>"},"folder-sync":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v.5\"/>\u003cpath d=\"M12 10v4h4\"/>\u003cpath d=\"m12 14l1.535-1.605a5 5 0 0 1 8 1.5M22 22v-4h-4\"/>\u003cpath d=\"m22 18l-1.535 1.605a5 5 0 0 1-8-1.5\"/>\u003c/g>"},"file-code":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/>\u003cpath d=\"M14 2v5a1 1 0 0 0 1 1h5m-10 4.5L8 15l2 2.5m4-5l2 2.5l-2 2.5\"/>\u003c/g>"},"logo:github":{"type":"img","uri":"data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjMTgxNzE3IiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+R2l0SHViPC90aXRsZT48cGF0aCBkPSJNMTIgLjI5N2MtNi42MyAwLTEyIDUuMzczLTEyIDEyIDAgNS4zMDMgMy40MzggOS44IDguMjA1IDExLjM4NS42LjExMy44Mi0uMjU4LjgyLS41NzcgMC0uMjg1LS4wMS0xLjA0LS4wMTUtMi4wNC0zLjMzOC43MjQtNC4wNDItMS42MS00LjA0Mi0xLjYxQzQuNDIyIDE4LjA3IDMuNjMzIDE3LjcgMy42MzMgMTcuN2MtMS4wODctLjc0NC4wODQtLjcyOS4wODQtLjcyOSAxLjIwNS4wODQgMS44MzggMS4yMzYgMS44MzggMS4yMzYgMS4wNyAxLjgzNSAyLjgwOSAxLjMwNSAzLjQ5NS45OTguMTA4LS43NzYuNDE3LTEuMzA1Ljc2LTEuNjA1LTIuNjY1LS4zLTUuNDY2LTEuMzMyLTUuNDY2LTUuOTMgMC0xLjMxLjQ2NS0yLjM4IDEuMjM1LTMuMjItLjEzNS0uMzAzLS41NC0xLjUyMy4xMDUtMy4xNzYgMCAwIDEuMDA1LS4zMjIgMy4zIDEuMjMuOTYtLjI2NyAxLjk4LS4zOTkgMy0uNDA1IDEuMDIuMDA2IDIuMDQuMTM4IDMgLjQwNSAyLjI4LTEuNTUyIDMuMjg1LTEuMjMgMy4yODUtMS4yMy42NDUgMS42NTMuMjQgMi44NzMuMTIgMy4xNzYuNzY1Ljg0IDEuMjMgMS45MSAxLjIzIDMuMjIgMCA0LjYxLTIuODA1IDUuNjI1LTUuNDc1IDUuOTIuNDIuMzYuODEgMS4wOTYuODEgMi4yMiAwIDEuNjA2LS4wMTUgMi44OTYtLjAxNSAzLjI4NiAwIC4zMTUuMjEuNjkuODI1LjU3QzIwLjU2NSAyMi4wOTIgMjQgMTcuNTkyIDI0IDEyLjI5N2MwLTYuNjI3LTUuMzczLTEyLTEyLTEyIi8+PC9zdmc+"},"key-round":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/>\u003ccircle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>\u003c/g>"},"table":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M12 3v18\"/>\u003crect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/>\u003cpath d=\"M3 9h18M3 15h18\"/>\u003c/g>"},"file-json":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/>\u003cpath d=\"M14 2v4a2 2 0 0 0 2 2h4m-10 4a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1a1 1 0 0 1 1 1v1a1 1 0 0 0 1 1m4 0a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1a1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1\"/>\u003c/g>"},"file-spreadsheet":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/>\u003cpath d=\"M14 2v5a1 1 0 0 0 1 1h5M8 13h2m4 0h2m-8 4h2m4 0h2\"/>\u003c/g>"},"package":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73zm1 .27V12\"/>\u003cpath d=\"M3.29 7L12 12l8.71-5M7.5 4.27l9 5.15\"/>\u003c/g>"},"package-check":{"type":"svg","body":"\u003cg fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\u003cpath d=\"M12 22V12m4 5l2 2l4-4\"/>\u003cpath d=\"M21 11.127V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.32-.753\"/>\u003cpath d=\"M3.29 7L12 12l8.71-5M7.5 4.27l8.997 5.148\"/>\u003c/g>"},"send":{"type":"svg","body":"\u003cpath fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04zM20.7 3.3L9.34 14.66\"/>"},"shield-alert":{"type":"svg","body":"\u003cpath fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1zm-8-5v4m0 4h.01\"/>"}},"summary":{"nodes":13,"active_nodes":13,"dead_nodes":0,"links":18,"bypass_links":0,"missing_links":1,"dead_links":0,"bypass_keys":[],"missing_keys":["consumer-apps->build-logic:署名プラグイン未移行(0アプリ)"],"stale_nodes":0,"inferred_items":8,"missing_refs":0,"golden_total":3,"golden_healthy":2,"golden_detour":1,"golden_broken":0,"baseline_hits":0,"baseline_rules":{},"top_files":{"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt":{"lines":259,"funcs":5},"core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt":{"lines":186,"funcs":14},"buildSrc/src/main/kotlin/ishou/IshouResources.kt":{"lines":148,"funcs":7},"core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt":{"lines":146,"funcs":9},"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt":{"lines":145,"funcs":1},"core-ui/build.gradle.kts":{"lines":144,"funcs":0},"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt":{"lines":120,"funcs":2},"core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt":{"lines":111,"funcs":4},"core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt":{"lines":107,"funcs":4},"core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt":{"lines":94,"funcs":7},"core-sync/build.gradle.kts":{"lines":91,"funcs":0},"build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt":{"lines":87,"funcs":5},"build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt":{"lines":81,"funcs":8},"core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt":{"lines":73,"funcs":1},"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/RetryableErrorCard.kt":{"lines":72,"funcs":1},"core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt":{"lines":71,"funcs":4},"core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt":{"lines":71,"funcs":7},"build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt":{"lines":70,"funcs":1},"core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt":{"lines":62,"funcs":7},"core-network/src/main/kotlin/com/mryk814/androidkit/network/NetworkError.kt":{"lines":59,"funcs":2}},"golden_rate":67},"diff":{"hasPrevious":false,"previousAt":null,"previousCommit":null,"deltas":{"bypass":0,"missing":0,"dead":0,"stale":0,"inferred":0,"goldenHealthy":0,"baselineHits":0},"newBypassLinks":[],"resolvedBypassLinks":[],"newMissingLinks":[],"resolvedMissingLinks":[],"fileDeltas":[],"baselineDeltas":[]},"warnings":[],"inferredItems":[{"kind":"node","id":"kotoba-upstream","label":"正本 mryk814/kotoba（外部）"},{"kind":"node","id":"github-packages","label":"GitHub Packages（Maven）"},{"kind":"node","id":"android-keystore","label":"端末 Keystore・ローカル署名鍵"},{"kind":"link","id":"consumer-apps->github-packages","label":"consumer-apps → github-packages（CIで固定版AARを引く）"},{"kind":"shelf","id":"shelf-kotoba-tokens","label":"意匠トークン正本（ishou/tokens.json）"},{"kind":"shelf","id":"shelf-kotoba-okuri","label":"送出分類表正本（okuri/status.tsv）"},{"kind":"shelf","id":"shelf-maven-artifacts","label":"公開 AAR・Gradle プラグイン成果物"},{"kind":"shelf","id":"shelf-keystore-secrets","label":"端末 Keystore 鍵・ローカル署名プロパティ"}],"baseline":null,"alerts":[{"cls":"red","count":0,"title":"迂回・ルール違反","sub":"迂回リンクの一覧","items":[]},{"cls":"amber","count":1,"title":"途切れ・未開通","sub":"あるべきだが未接続の道","items":[{"nodeId":"consumer-apps","label":"利用側 Android アプリ群 → 署名プラグイン未移行(0アプリ)"}]},{"cls":"blue","count":20,"title":"肥大ファイル（上位）","sub":"実測した行数・関数数の集中箇所","items":[{"tab":"bloat","label":"IshouTheme.kt（259行 / 5関数）"},{"tab":"bloat","label":"ConnectionCheckerTest.kt（186行 / 14関数）"},{"tab":"bloat","label":"IshouResources.kt（148行 / 7関数）"},{"tab":"bloat","label":"IshouTokensSyncTest.kt（146行 / 9関数）"}]},{"cls":"grey","count":3,"title":"鮮度・推測・枯れ","sub":"要再確認 0・推測 3・枯れ 0","items":[{"nodeId":"kotoba-upstream","label":"[推測] 正本 mryk814/kotoba（外部）"},{"nodeId":"github-packages","label":"[推測] GitHub Packages（Maven）"}]}],"nodes":[{"id":"consumer-apps","name":"利用側 Android アプリ群","zone":"entry","cat":"entry","icon":"smartphone","paths":["settings.gradle.kts","build.gradle.kts","README.md"],"summary":"teqtek・irodori・yamabiko・nemorium・awai・tasuken が AAR とプラグインを参照","details":"個人 Android アプリ群が共通足回りとして参照する入口。\n手元開発では隣に置いた clone を includeBuild(\"../android-kit\") で直接繋ぎ、\nCI では GitHub Packages から固定版（androidKitVersion）を引く。\n2026-12-13 時点で 5 アプリが導入済み（tasuken は #891 で保留中）。\n","status":"active","dead":false,"badges":[{"text":"5アプリ利用中","tone":"ok"},{"text":"版ずれ・未移行あり","tone":"warn"}],"alert":{"tone":"warn","text":"各アプリの androidKitVersion が 0.1.0〜0.2.0 にばらつき、awai は既定 0.1.0-SNAPSHOT のまま・tasuken は未導入（#1）。リリース署名プラグインの採用アプリもまだ 0。"},"dataChips":[],"verified_at":"2026-12-15","confidence":"code","metrics":{"fileCount":2,"totalLines":35,"totalFuncs":0,"lastModified":"2026-12-14","stale":false,"missingPaths":[],"maxFile":{"path":"settings.gradle.kts","lines":21,"kb":1,"funcs":0,"samples":[]},"topFiles":[{"path":"settings.gradle.kts","lines":21,"kb":1,"funcs":0,"samples":[],"role":"","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/settings.gradle.kts"},{"path":"build.gradle.kts","lines":14,"kb":1,"funcs":0,"samples":[],"role":"","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/build.gradle.kts"}]},"degree":6,"refs":{"issues":[{"label":"#1","url":"https://github.com/mryk814/android-kit/issues/1"},{"label":"#3","url":"https://github.com/mryk814/android-kit/issues/3"}],"files":[{"path":"README.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/README.md"},{"path":"settings.gradle.kts","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/settings.gradle.kts"},{"path":"build.gradle.kts","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/build.gradle.kts"}],"tests":[]}},{"id":"dev-cli","name":"手元開発・品質ゲート","zone":"entry","cat":"entry","icon":"terminal","paths":["AGENTS.md","FAILURES.md","gradle.properties"],"summary":"PR 前の手元検証（configuration-cache＋lint）・kotoba 同期・v* タグ push の入口","details":"公開リポジトリのため PR 向け CI は置かず、main へ入れる前の関門は手元の品質ゲートが担う。\n`./gradlew --configuration-cache testDebugUnitTest assembleDebug lintDebug` と\n`-p build-logic test` を通し、kotoba 変更時は `--no-configuration-cache` で正本照合を行う。\n","status":"active","dead":false,"badges":[{"text":"PR向けCIなし","tone":"warn"},{"text":"Config Cache既定","tone":"ok"}],"alert":null,"dataChips":[],"verified_at":"2026-12-15","confidence":"code","metrics":{"fileCount":0,"totalLines":0,"totalFuncs":0,"lastModified":"2026-12-14","stale":false,"missingPaths":[],"maxFile":null,"topFiles":[]},"degree":3,"refs":{"issues":[],"files":[{"path":"AGENTS.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/AGENTS.md"},{"path":"FAILURES.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/FAILURES.md"},{"path":"gradle.properties","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/gradle.properties"}],"tests":[]}},{"id":"ci-gate","name":"CI・公開・照合ワークフロー","zone":"boundary","cat":"boundary","icon":"logo:github-actions","paths":[".github/workflows"],"summary":"母艦 PC の self-hosted runner で動く CI・GitHub Packages 公開・毎朝 kotoba 照合","details":"3 本の GitHub Actions（ci.yml / publish.yml / kotoba-upstream.yml）を母艦 PC の self-hosted runner（pwsh）で実行。\nfork の PR コードを母艦 PC で走らせないよう pull_request トリガーは付けず、main push・v* タグ・定時・手動のみ。\npublish.yml はテストと Android lint を先に通し、公開後に POM の到達性を Bearer 認証で確認する。\n","status":"active","dead":false,"badges":[{"text":"self-hosted","tone":"meta"},{"text":"毎朝kotoba照合","tone":"ok"}],"alert":null,"dataChips":[],"verified_at":"2026-12-15","confidence":"code","metrics":{"fileCount":0,"totalLines":0,"totalFuncs":0,"lastModified":"2026-12-14","stale":false,"missingPaths":[],"maxFile":null,"topFiles":[]},"degree":4,"refs":{"issues":[],"files":[{"path":".github/workflows/ci.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/ci.yml"},{"path":".github/workflows/publish.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/publish.yml"},{"path":".github/workflows/kotoba-upstream.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/kotoba-upstream.yml"}],"tests":[]}},{"id":"build-logic","name":"リリース署名 Gradle プラグイン","zone":"boundary","cat":"boundary","icon":"shield-check","paths":["build-logic"],"summary":"全アプリの release 署名を androidkit.signing.\u003capp>.* 1 方式へ揃える Convention Plugin","details":"プラグイン ID `com.mryk814.androidkit.release-signing`（AGP 公開 API のみ compileOnly 依存）。\n値が不足していても debug・テスト・lint は通し、release 梱包タスク（package*Release / sign*ReleaseBundle）だけを\n不足プロパティ名の一覧付き（値は伏せる）で止める。\n","status":"active","dead":false,"badges":[{"text":"採用0アプリ","tone":"warn"},{"text":"実装済み","tone":"ok"}],"alert":{"tone":"warn","text":"プラグイン実装と docs/release-signing.md の移行手順は完了済みだが、利用側アプリへの移行がまだ 0 件（#1・#3）。"},"dataChips":[],"verified_at":"2026-12-15","confidence":"code","metrics":{"fileCount":5,"totalLines":305,"totalFuncs":14,"lastModified":"2026-12-14","stale":false,"missingPaths":[],"maxFile":{"path":"build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt","lines":87,"kb":4,"funcs":5,"samples":["propertyName","toString","resolve","missingMessage","isReleasePackagingTask"]},"topFiles":[{"path":"build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt","lines":87,"kb":4,"funcs":5,"samples":["propertyName","toString","resolve","missingMessage","isReleasePackagingTask"],"role":"androidkit.signing.\u003capp>.* の4プロパティ解決と不足時メッセージ生成","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt"},{"path":"build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt","lines":81,"kb":3,"funcs":8,"samples":["props","readsAllFourValuesForTheApp","listsOnlyMissingPropertyNamesAndTreatsBlankAsMissing","doesNotReadAnotherAppsValues","resolvesRelativeStoreFileFromRootProject"],"role":"プロパティ解決・空白トリム・相対パス基準・他アプリ非干渉の単体テスト","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt"},{"path":"build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt","lines":70,"kb":3,"funcs":1,"samples":["apply"],"role":"AGP finalizeDsl へ release 署名設定を適用し不足時のみ梱包タスクを停止","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt"},{"path":"build-logic/build.gradle.kts","lines":48,"kb":1,"funcs":0,"samples":[],"role":"","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/build-logic/build.gradle.kts"},{"path":"build-logic/settings.gradle.kts","lines":19,"kb":1,"funcs":0,"samples":[],"role":"","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/build-logic/settings.gradle.kts"}]},"degree":2,"refs":{"issues":[{"label":"#1","url":"https://github.com/mryk814/android-kit/issues/1"},{"label":"#3","url":"https://github.com/mryk814/android-kit/issues/3"}],"files":[{"path":"build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt"},{"path":"build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt"},{"path":"docs/release-signing.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/docs/release-signing.md"}],"tests":[{"path":"build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt"}]}},{"id":"core-network","name":":core-network（通信・疎通・鍵保護）","zone":"domain","cat":"domain","icon":"wifi","paths":["core-network"],"summary":"Tailscale HTTPS 検証・Keystore 暗号化・OkHttp 基盤・2段階疎通チェック","details":"BaseUrlRule（Tailscale HTTPS 強制・debug のみ loopback 許可）、ServerConfig（extraHeaders 対応）、\nTokenCipher（Android Keystore AES-GCM 256bit）、KitHttpClient（OkHttp 5.5.1・既定でリダイレクト非追従）、\nNetworkError（6分類）、ConnectionChecker（/healthz → 認証の 2 段階疎通、他ホスト 302 転送は Unauthorized）を提供。\n","status":"active","dead":false,"badges":[{"text":"CF Access実戦待ち","tone":"warn"}],"alert":{"tone":"warn","text":"本物の Cloudflare Access に対する ConnectionChecker の実戦確認（Connected / 302→Unauthorized）が awai#231 待ちで保留中（#3）。"},"dataChips":[],"verified_at":"2026-12-15","confidence":"code","metrics":{"fileCount":10,"totalLines":689,"totalFuncs":36,"lastModified":"2026-12-14","stale":false,"missingPaths":[],"maxFile":{"path":"core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt","lines":186,"kb":7,"funcs":14,"samples":["start","stop","config","checker","ok"]},"topFiles":[{"path":"core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt","lines":186,"kb":7,"funcs":14,"samples":["start","stop","config","checker","ok"],"role":"MockWebServer による2段階疎通・CF Access 302転送・タイムアウトの検証","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt"},{"path":"core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt","lines":111,"kb":4,"funcs":4,"samples":["check","toError","sameOrigin","applyExtraHeaders"],"role":"/healthz→認証の2段階疎通チェッカー（別ホスト302転送をUnauthorized判定）","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt"},{"path":"core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt","lines":71,"kb":3,"funcs":4,"samples":["key","encrypt","decrypt","encodeBase64"],"role":"Android Keystore（AES-GCM 256bit）による API トークンの暗号化・復号","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt"},{"path":"core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt","lines":62,"kb":2,"funcs":7,"samples":["rejectsBlankUrl","prependsHttpsAndStripsTrailingSlash","acceptsExplicitHttpsUrlWithPath","rejectsQueryOrFragment","rejectsCleartextHttpInRelease"],"role":"Tailscale HTTPS 強制と debug 限定 loopback 許可の単体テスト","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt"},{"path":"core-network/src/main/kotlin/com/mryk814/androidkit/network/NetworkError.kt","lines":59,"kb":2,"funcs":2,"samples":["fromThrowable","fromHttpStatus"],"role":"Offline/Timeout/Unauthorized/ClientError/ServerError/Unknown の統一分類","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/main/kotlin/com/mryk814/androidkit/network/NetworkError.kt"}]},"degree":2,"refs":{"issues":[{"label":"#3","url":"https://github.com/mryk814/android-kit/issues/3"}],"files":[{"path":"core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt"},{"path":"core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt"},{"path":"core-network/src/main/kotlin/com/mryk814/androidkit/network/KitHttpClient.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/main/kotlin/com/mryk814/androidkit/network/KitHttpClient.kt"},{"path":"core-network/src/main/kotlin/com/mryk814/androidkit/network/BaseUrlRule.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/main/kotlin/com/mryk814/androidkit/network/BaseUrlRule.kt"}],"tests":[{"path":"core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt"},{"path":"core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt"},{"path":"core-network/src/test/kotlin/com/mryk814/androidkit/network/NetworkErrorTest.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/test/kotlin/com/mryk814/androidkit/network/NetworkErrorTest.kt"}]}},{"id":"core-sync","name":":core-sync（Outbox・冪等性・再送）","zone":"domain","cat":"domain","icon":"refresh-cw","paths":["core-sync/src","core-sync/build.gradle.kts"],"summary":"UUIDv7・kotoba okuri 3分類の OutboxPolicy・WorkManager 再送スケジューラ","details":"オフライン前提の書き込み送出基盤。UuidV7（RFC 9562 時刻順 UUID）、\nOutboxPolicy（X-Idempotency-Key、kotoba/okuri/status.tsv 準拠の Retry / NeedsFix / Failed 3分類＋appVerdict 優先）、\nOutboxWorkScheduler（WorkManager CONNECTED 制約・APPEND_OR_REPLACE・指数バックオフ）を提供。\n","status":"active","dead":false,"badges":[{"text":"okuri 3分類準拠","tone":"ok"}],"alert":null,"dataChips":[],"verified_at":"2026-12-15","confidence":"code","metrics":{"fileCount":7,"totalLines":501,"totalFuncs":24,"lastModified":"2026-12-14","stale":false,"missingPaths":[],"maxFile":{"path":"core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt","lines":107,"kb":4,"funcs":4,"samples":["buildRequest","enqueue"]},"topFiles":[{"path":"core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt","lines":107,"kb":4,"funcs":4,"samples":["buildRequest","enqueue"],"role":"WorkManager による接続待ち・指数バックオフ付き Outbox 再送登録","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt"},{"path":"core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt","lines":94,"kb":4,"funcs":7,"samples":["rows","statusesFor","matches","everyDefaultRowMatchesTheTable","ownMarkRowLetsTheAppAnswerWin"],"role":"okuri/status.tsv 全行と MANIFEST SHA-256 を OutboxPolicy.classify と照合","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt"},{"path":"core-sync/build.gradle.kts","lines":91,"kb":3,"funcs":0,"samples":[],"role":"core-sync の Android ライブラリ定義・checkOkuriUpstream タスク・Maven 公開設定","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/build.gradle.kts"},{"path":"core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt","lines":73,"kb":4,"funcs":1,"samples":["classify"],"role":"kotoba/okuri/status.tsv に従う送出結果の3分類と appVerdict 優先ルール","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt"},{"path":"core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt","lines":71,"kb":3,"funcs":7,"samples":["retriesOnNetworkFailureAndTransientStatuses","deliversOn2xx","keepsForFixOnUnmarked401_403_404","keepsForFixOnRedirects","failsNonBlockingOnRefused4xxAndMarks409Conflict"],"role":"HTTP ステータス別・リダイレクト・409 競合の分類単体テスト","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt"}]},"degree":2,"refs":{"issues":[{"label":"#3","url":"https://github.com/mryk814/android-kit/issues/3"}],"files":[{"path":"core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt"},{"path":"core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt"},{"path":"core-sync/src/main/kotlin/com/mryk814/androidkit/sync/UuidV7.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/main/kotlin/com/mryk814/androidkit/sync/UuidV7.kt"}],"tests":[{"path":"core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt"},{"path":"core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt"},{"path":"core-sync/src/test/kotlin/com/mryk814/androidkit/sync/UuidV7Test.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/test/kotlin/com/mryk814/androidkit/sync/UuidV7Test.kt"}]}},{"id":"core-ui","name":":core-ui（意匠テーマ・共通UI部品）","zone":"domain","cat":"domain","icon":"palette","paths":["core-ui/src/main/kotlin","core-ui/src/test","core-ui/build.gradle.kts"],"summary":"「紙と墨と印」Compose テーマ・共通語彙定数・疎通診断・Outbox バナー","details":"kotoba/ishou 準拠の IshouTheme / IshouColors / IshouPresets（昼＝Washi、夜＝Aizome、正本外＝Sumi）と\nIshouLabels、および MaterialTheme.colorScheme ベースで暗室テーマでも破綻しない\nOfflineStatusBanner・UnsentOutboxBanner・RetryableErrorCard・ConnectionDiagnosticsSection を提供。\n","status":"active","dead":false,"badges":[{"text":"バナー実機待ち","tone":"warn"}],"alert":{"tone":"warn","text":"UnsentOutboxBanner の実アプリ画面での見た目・件数表示確認が未完了（#3）。IshouTheme.kt がリポジトリ最大のソースファイル（259行）。"},"dataChips":[],"verified_at":"2026-12-15","confidence":"code","metrics":{"fileCount":8,"totalLines":946,"totalFuncs":20,"lastModified":"2026-12-14","stale":false,"missingPaths":[],"maxFile":{"path":"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt","lines":259,"kb":9,"funcs":5,"samples":["withTool","toMaterialColorScheme","isDark","IshouTheme"]},"topFiles":[{"path":"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt","lines":259,"kb":9,"funcs":5,"samples":["withTool","toMaterialColorScheme","isDark","IshouTheme"],"role":"紙と墨と印の配色トークン定義（Washi/Aizome/Sumi）と Compose テーマ本体","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt"},{"path":"core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt","lines":146,"kb":6,"funcs":9,"samples":["group","hex","byToken","assertFollows","hexString"],"role":"tokens.json の写しと IshouTheme.kt の色値・未マップ項目を照合するテスト","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt"},{"path":"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt","lines":145,"kb":5,"funcs":1,"samples":["ConnectionDiagnosticsSection"],"role":"設定画面向けの2段階疎通診断セクションUI","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt"},{"path":"core-ui/build.gradle.kts","lines":144,"kb":5,"funcs":0,"samples":[],"role":"core-ui 定義・kotoba 同期/照合タスク・preBuild の XML 鮮度検査・Maven 公開設定","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/build.gradle.kts"},{"path":"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt","lines":120,"kb":4,"funcs":2,"samples":["OfflineStatusBanner","UnsentOutboxBanner"],"role":"OfflineStatusBanner と UnsentOutboxBanner（実アプリ検証待ち #3）","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt"}]},"degree":2,"refs":{"issues":[{"label":"#3","url":"https://github.com/mryk814/android-kit/issues/3"}],"files":[{"path":"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt"},{"path":"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt"},{"path":"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt"},{"path":"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/RetryableErrorCard.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/kotlin/com/mryk814/androidkit/ui/RetryableErrorCard.kt"}],"tests":[{"path":"core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt"},{"path":"core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouThemeTest.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouThemeTest.kt"}]}},{"id":"ishou-codegen","name":"意匠リソース生成・整合検査","zone":"worker","cat":"worker","icon":"cog","paths":["buildSrc"],"summary":"buildSrc の型付き Gradle タスクで tokens.json から色 XML を生成し preBuild 前に照合","details":"GenerateIshouResources / CheckIshouResources（buildSrc/src/main/kotlin/ishou/IshouResources.kt）。\nかつて apply(from = ...) 台本プラグインで実装して Configuration Cache と K2 Android Lint を落とした反省（FAILURES.md）から、\n実行時に Project へ触れない型付きタスクへ移行し、preBuild 前に古い XML を必ず落とす。\n","status":"active","dead":false,"badges":[{"text":"preBuild関門","tone":"ok"},{"text":"Config Cache対応","tone":"ok"}],"alert":null,"dataChips":[],"verified_at":"2026-12-15","confidence":"code","metrics":{"fileCount":3,"totalLines":163,"totalFuncs":7,"lastModified":"2026-12-13","stale":false,"missingPaths":[],"maxFile":{"path":"buildSrc/src/main/kotlin/ishou/IshouResources.kt","lines":148,"kb":7,"funcs":7,"samples":["androidHex","resName","render","colors","xml"]},"topFiles":[{"path":"buildSrc/src/main/kotlin/ishou/IshouResources.kt","lines":148,"kb":7,"funcs":7,"samples":["androidHex","resName","render","colors","xml"],"role":"tokens.json から values*/ishou_colors.xml を生成・検証する型付き Gradle タスク","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/buildSrc/src/main/kotlin/ishou/IshouResources.kt"},{"path":"buildSrc/settings.gradle.kts","lines":11,"kb":1,"funcs":0,"samples":[],"role":"","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/buildSrc/settings.gradle.kts"},{"path":"buildSrc/build.gradle.kts","lines":4,"kb":1,"funcs":0,"samples":[],"role":"","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/buildSrc/build.gradle.kts"}]},"degree":3,"refs":{"issues":[{"label":"#3","url":"https://github.com/mryk814/android-kit/issues/3"}],"files":[{"path":"buildSrc/src/main/kotlin/ishou/IshouResources.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/buildSrc/src/main/kotlin/ishou/IshouResources.kt"},{"path":"core-ui/build.gradle.kts","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/build.gradle.kts"},{"path":"FAILURES.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/FAILURES.md"}],"tests":[]}},{"id":"kotoba-upstream","name":"正本 mryk814/kotoba（外部）","zone":"store","cat":"ext","icon":"book-open","paths":["core-ui/ishou/upstream.properties"],"summary":"意匠トークン（ishou/tokens.json）と送出分類表（okuri/status.tsv）の唯一の正本","details":"private リポジトリ mryk814/kotoba の main ブランチ。\n手元では gh 認証、GitHub Actions（kotoba-upstream.yml）ではリポジトリ secret の\nKOTOBA_READ_TOKEN（Contents: Read-only）を使ってのみ参照できる。\n","status":"active","dead":false,"badges":[{"text":"private正本","tone":"meta"}],"alert":null,"dataChips":["ishou/tokens.json正本","okuri/status.tsv正本"],"verified_at":"2026-12-15","confidence":"inferred","metrics":{"fileCount":0,"totalLines":0,"totalFuncs":0,"lastModified":"2026-12-10","stale":false,"missingPaths":[],"maxFile":null,"topFiles":[]},"degree":2,"refs":{"issues":[{"label":"#3","url":"https://github.com/mryk814/android-kit/issues/3"}],"files":[{"path":"core-ui/ishou/upstream.properties","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/ishou/upstream.properties"},{"path":".github/workflows/kotoba-upstream.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/kotoba-upstream.yml"}],"tests":[]}},{"id":"local-copies","name":"リポジトリ内の正本写し","zone":"store","cat":"store","icon":"folder-sync","paths":["core-ui/ishou","core-sync/okuri"],"summary":"kotoba から写した tokens.json と okuri/status.tsv・MANIFEST（手編集禁止）","details":"CI は private な kotoba を直接読めないため、正本の写しをリポジトリ内に保持し、\n単体テスト（IshouTokensSyncTest / OutboxPolicyTableTest）で Kotlin 実装との一致を検証する。\nokuri は MANIFEST の SHA-256 で手編集による改変を検知する。\n","status":"active","dead":false,"badges":[],"alert":null,"dataChips":["ishou/tokens.json","okuri/status.tsv","okuri/MANIFEST"],"verified_at":"2026-12-15","confidence":"code","metrics":{"fileCount":0,"totalLines":0,"totalFuncs":0,"lastModified":"2026-12-13","stale":false,"missingPaths":[],"maxFile":null,"topFiles":[]},"degree":4,"refs":{"issues":[],"files":[{"path":"core-ui/ishou/tokens.json","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/ishou/tokens.json"},{"path":"core-sync/okuri/status.tsv","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/okuri/status.tsv"},{"path":"core-sync/okuri/MANIFEST","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/okuri/MANIFEST"}],"tests":[{"path":"core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt"},{"path":"core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt"}]}},{"id":"generated-res","name":"生成 Android 色リソース","zone":"store","cat":"store","icon":"file-code","paths":["core-ui/src/main/res"],"summary":"tokens.json から自動生成して Git 管理する昼・夜の ishou_colors.xml","details":"core-ui/src/main/res/values/ishou_colors.xml と values-night/ishou_colors.xml。\n利用側アプリは XML（themes.xml・通知・時計・ウィジェット）から @color/ishou_* で直接参照し、\nアプリ側へ色を手写ししない。手編集や生成忘れは checkIshouResources が preBuild 前に落とす。\n","status":"active","dead":false,"badges":[],"alert":null,"dataChips":["values/ishou_colors.xml","values-night/ishou_colors.xml"],"verified_at":"2026-12-15","confidence":"code","metrics":{"fileCount":0,"totalLines":0,"totalFuncs":0,"lastModified":"2026-12-13","stale":false,"missingPaths":[],"maxFile":null,"topFiles":[]},"degree":2,"refs":{"issues":[],"files":[{"path":"core-ui/src/main/res/values/ishou_colors.xml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/res/values/ishou_colors.xml"},{"path":"core-ui/src/main/res/values-night/ishou_colors.xml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/res/values-night/ishou_colors.xml"}],"tests":[]}},{"id":"github-packages","name":"GitHub Packages（Maven）","zone":"store","cat":"ext","icon":"logo:github","paths":["core-network/build.gradle.kts"],"summary":"core-network・core-sync・core-ui の AAR と release-signing プラグインの配布先","details":"maven.pkg.github.com/mryk814/android-kit に 3 モジュールの release AAR（sourcesJar 付き）と\nbuild-logic プラグイン＋マーカー POM を公開。publish.yml が公開直後に POM の取得可否を検証する。\n","status":"active","dead":false,"badges":[],"alert":null,"dataChips":["core-network AAR","core-sync AAR","core-ui AAR","release-signing plugin"],"verified_at":"2026-12-15","confidence":"inferred","metrics":{"fileCount":1,"totalLines":57,"totalFuncs":0,"lastModified":"2026-12-14","stale":false,"missingPaths":[],"maxFile":{"path":"core-network/build.gradle.kts","lines":57,"kb":1,"funcs":0,"samples":[]},"topFiles":[{"path":"core-network/build.gradle.kts","lines":57,"kb":1,"funcs":0,"samples":[],"role":"","deltaLines":null,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/build.gradle.kts"}]},"degree":2,"refs":{"issues":[],"files":[{"path":".github/workflows/publish.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/publish.yml"},{"path":"core-network/build.gradle.kts","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/build.gradle.kts"},{"path":"core-sync/build.gradle.kts","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/build.gradle.kts"},{"path":"core-ui/build.gradle.kts","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/build.gradle.kts"},{"path":"build-logic/build.gradle.kts","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/build-logic/build.gradle.kts"}],"tests":[]}},{"id":"android-keystore","name":"端末 Keystore・ローカル署名鍵","zone":"store","cat":"ext","icon":"key-round","paths":["docs/release-signing.md"],"summary":"実行時の Android Keystore（AES-GCM）とビルド時のローカル署名プロパティ（Git 管理外）","details":"実行時は TokenCipher が端末 Android Keystore で API トークンを暗号化・復号し、\nリリースビルド時は ReleaseSigningPlugin がローカルの ~/.gradle/gradle.properties または\nORG_GRADLE_PROJECT_androidkit.signing.* 環境変数から署名鍵設定を読む。秘密値は Git へ一切入れない。\n","status":"active","dead":false,"badges":[],"alert":null,"dataChips":["APIトークン暗号鍵","リリース署名鍵設定"],"verified_at":"2026-12-15","confidence":"inferred","metrics":{"fileCount":0,"totalLines":0,"totalFuncs":0,"lastModified":"2026-12-10","stale":false,"missingPaths":[],"maxFile":null,"topFiles":[]},"degree":2,"refs":{"issues":[],"files":[{"path":"core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt"},{"path":"docs/release-signing.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/docs/release-signing.md"}],"tests":[]}}],"links":[{"idx":0,"from":"consumer-apps","to":"core-network","intent":"read","label":"通信・疎通部品を呼ぶ","note":"teqtek・irodori・nemorium・awai が includeBuild または GitHub Packages 経由で利用","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[{"label":"#1","url":"https://github.com/mryk814/android-kit/issues/1"}],"files":[{"path":"README.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/README.md"}],"tests":[]}},{"idx":1,"from":"consumer-apps","to":"core-sync","intent":"read","label":"Outbox・UUIDv7を使う","note":"teqtek・irodori・yamabiko が利用（nemorium は","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[{"label":"#1","url":"https://github.com/mryk814/android-kit/issues/1"}],"files":[{"path":"README.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/README.md"}],"tests":[]}},{"idx":2,"from":"consumer-apps","to":"core-ui","intent":"read","label":"テーマ・診断UIを使う","note":"teqtek・yamabiko・nemorium が利用（UnsentOutboxBanner の実機確認は保留","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[{"label":"#1","url":"https://github.com/mryk814/android-kit/issues/1"},{"label":"#3","url":"https://github.com/mryk814/android-kit/issues/3"}],"files":[{"path":"README.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/README.md"}],"tests":[]}},{"idx":3,"from":"consumer-apps","to":"generated-res","intent":"read","label":"@color/ishou_*を引く","note":"core-ui 経由で XML・通知・時計・ウィジェットから昼夜の色リソースを参照","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"README.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/README.md"},{"path":"core-ui/src/main/res/values/ishou_colors.xml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/res/values/ishou_colors.xml"}],"tests":[]}},{"idx":4,"from":"consumer-apps","to":"github-packages","intent":"read","label":"CIで固定版AARを引く","note":"利用側アプリの CI が maven.pkg.github.com から androidKitVersion 指定で取得","verified_at":"2026-12-15","confidence":"inferred","refs":{"issues":[{"label":"#1","url":"https://github.com/mryk814/android-kit/issues/1"}],"files":[{"path":"README.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/README.md"}],"tests":[]}},{"idx":5,"from":"consumer-apps","to":"build-logic","intent":"missing","label":"署名プラグイン未移行(0アプリ)","note":"com.mryk814.androidkit.release-signing は実装・手順済みだが利用側5アプリの移行がまだ 0 件","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[{"label":"#1","url":"https://github.com/mryk814/android-kit/issues/1"},{"label":"#3","url":"https://github.com/mryk814/android-kit/issues/3"}],"files":[{"path":"docs/release-signing.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/docs/release-signing.md"},{"path":"build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt"}],"tests":[]}},{"idx":6,"from":"dev-cli","to":"ci-gate","intent":"ask","label":"main push・v*タグで起動","note":"手元品質ゲート通過後に main へ push または v* タグ push で self-hosted runner を起動","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"AGENTS.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/AGENTS.md"},{"path":".github/workflows/ci.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/ci.yml"},{"path":".github/workflows/publish.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/publish.yml"}],"tests":[]}},{"idx":7,"from":"dev-cli","to":"kotoba-upstream","intent":"read","label":"gh認証で正本と照合・同期","note":"syncIshouTokens / checkIshouTokensUpstream / checkOkuriUpstream（--no-configuration-cache）","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"AGENTS.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/AGENTS.md"},{"path":"core-ui/build.gradle.kts","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/build.gradle.kts"},{"path":"core-sync/build.gradle.kts","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/build.gradle.kts"}],"tests":[]}},{"idx":8,"from":"dev-cli","to":"local-copies","intent":"write","label":"正本の写しを更新する","note":"syncIshouTokens または kotoba-copy -set okuri で写し直し","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"README.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/README.md"},{"path":"core-ui/build.gradle.kts","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/build.gradle.kts"}],"tests":[]}},{"idx":9,"from":"ci-gate","to":"kotoba-upstream","intent":"read","label":"毎朝6:17に正本差分を照合","note":"kotoba-upstream.yml が KOTOBA_READ_TOKEN で tokens.json と okuri/status.tsv を比較","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":".github/workflows/kotoba-upstream.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/kotoba-upstream.yml"}],"tests":[]}},{"idx":10,"from":"ci-gate","to":"ishou-codegen","intent":"ask","label":"preBuild前にXML整合を検査","note":"testDebugUnitTest / assembleDebug / lintDebug 実行時に checkIshouResources が自動実行","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":".github/workflows/ci.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/ci.yml"},{"path":"core-ui/build.gradle.kts","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/build.gradle.kts"}],"tests":[]}},{"idx":11,"from":"ci-gate","to":"github-packages","intent":"write","label":"AARとプラグインを公開・検証","note":"publish.yml が 3 モジュール＋build-logic を公開し、POM の 200 応答を確認","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":".github/workflows/publish.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/publish.yml"}],"tests":[]}},{"idx":12,"from":"ishou-codegen","to":"local-copies","intent":"read","label":"tokens.jsonの写しを読む","note":"GenerateIshouResources / CheckIshouResources が core-ui/ishou/tokens.json を入力に取る","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"buildSrc/src/main/kotlin/ishou/IshouResources.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/buildSrc/src/main/kotlin/ishou/IshouResources.kt"}],"tests":[]}},{"idx":13,"from":"ishou-codegen","to":"generated-res","intent":"write","label":"昼夜のishou_colors.xmlを生成","note":"values/ と values-night/ の ishou_colors.xml を生成・差分検知","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"buildSrc/src/main/kotlin/ishou/IshouResources.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/buildSrc/src/main/kotlin/ishou/IshouResources.kt"},{"path":"core-ui/src/main/res/values/ishou_colors.xml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/res/values/ishou_colors.xml"}],"tests":[]}},{"idx":14,"from":"core-ui","to":"local-copies","intent":"read","label":"tokens.jsonとKotlin値を照合","note":"IshouTokensSyncTest が写しと IshouTheme.kt の色食い違いを検出","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt"}],"tests":[]}},{"idx":15,"from":"core-sync","to":"local-copies","intent":"read","label":"okuri/status.tsv全行を照合","note":"OutboxPolicyTableTest が status.tsv 全行と MANIFEST SHA-256 を検証","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt"}],"tests":[]}},{"idx":16,"from":"core-network","to":"android-keystore","intent":"write","label":"APIトークンを暗号化・復号","note":"TokenCipher が Android Keystore（AES-GCM 256bit）で端末内鍵を管理","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt"}],"tests":[]}},{"idx":17,"from":"build-logic","to":"android-keystore","intent":"read","label":"ローカル署名プロパティを読む","note":"ReleaseSigningPlugin が androidkit.signing.\u003capp>.* から鍵パスとパスワードを読む","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt"}],"tests":[]}}],"dataShelves":[{"id":"shelf-kotoba-tokens","node":"kotoba-upstream","nodeName":"正本 mryk814/kotoba（外部）","icon":"palette","title":"意匠トークン正本（ishou/tokens.json）","kind":"source","derivedFrom":[],"derivedTo":[{"id":"shelf-local-tokens","title":"意匠トークン写し（core-ui/ishou/tokens.json）","icon":"file-json"}],"owner":"mryk814/kotoba（正本リポジトリのみ更新）","ownerTone":"ok","sample":"light/dark × color/iro の CSS 解決済み HEX（--color-paper, --color-ink 等）","tables":["ishou/tokens.json"],"origin":[{"by":"kotoba-upstream","nodeName":"正本 mryk814/kotoba（外部）","nodeIcon":"book-open","how":"kotoba の tokens.css から export-tokens.cjs で生成"}],"usedBy":[{"by":"dev-cli","nodeName":"手元開発・品質ゲート","nodeIcon":"terminal","how":"syncIshouTokens / checkIshouTokensUpstream で写し同期・照合"},{"by":"ci-gate","nodeName":"CI・公開・照合ワークフロー","nodeIcon":"logo:github-actions","how":"kotoba-upstream.yml が毎朝 main と差分比較"}],"lifecycle":{"backup":"GitHub private リポジトリ（mryk814/kotoba）でバージョン管理","rebuildable":false,"retention":"Git 履歴で永続保持"},"note":"","verified_at":"2026-12-15","confidence":"inferred","refs":{"issues":[],"files":[{"path":"core-ui/ishou/upstream.properties","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/ishou/upstream.properties"}],"tests":[]}},{"id":"shelf-kotoba-okuri","node":"kotoba-upstream","nodeName":"正本 mryk814/kotoba（外部）","icon":"table","title":"送出分類表正本（okuri/status.tsv）","kind":"source","derivedFrom":[],"derivedTo":[{"id":"shelf-local-okuri","title":"送出分類表写し（core-sync/okuri）","icon":"file-spreadsheet"}],"owner":"mryk814/kotoba（正本リポジトリのみ更新）","ownerTone":"ok","sample":"HTTP ステータス・アプリ印の有無 → retry / needs_fix / failed の分類行","tables":["okuri/status.tsv"],"origin":[{"by":"kotoba-upstream","nodeName":"正本 mryk814/kotoba（外部）","nodeIcon":"book-open","how":"全アプリ共通の送出失敗3分類規約として管理"}],"usedBy":[{"by":"dev-cli","nodeName":"手元開発・品質ゲート","nodeIcon":"terminal","how":"kotoba-copy -set okuri で core-sync/okuri へ写し直し"},{"by":"ci-gate","nodeName":"CI・公開・照合ワークフロー","nodeIcon":"logo:github-actions","how":"kotoba-upstream.yml が毎朝 main と差分比較"}],"lifecycle":{"backup":"GitHub private リポジトリ（mryk814/kotoba）でバージョン管理","rebuildable":false,"retention":"Git 履歴で永続保持"},"note":"","verified_at":"2026-12-15","confidence":"inferred","refs":{"issues":[],"files":[{"path":"core-sync/okuri/MANIFEST","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/okuri/MANIFEST"}],"tests":[]}},{"id":"shelf-local-tokens","node":"local-copies","nodeName":"リポジトリ内の正本写し","icon":"file-json","title":"意匠トークン写し（core-ui/ishou/tokens.json）","kind":"derived","derivedFrom":[{"id":"shelf-kotoba-tokens","title":"意匠トークン正本（ishou/tokens.json）","icon":"palette"}],"derivedTo":[{"id":"shelf-ishou-xml","title":"生成 Android 色リソース（ishou_colors.xml）","icon":"file-code"}],"owner":"syncIshouTokens タスクのみ更新（手編集禁止）","ownerTone":"ok","sample":"light / dark 配色 JSON と upstream.properties 参照先","tables":["core-ui/ishou/tokens.json","core-ui/ishou/upstream.properties"],"origin":[{"by":"dev-cli","nodeName":"手元開発・品質ゲート","nodeIcon":"terminal","how":"./gradlew --no-configuration-cache :core-ui:syncIshouTokens で正本から取得"}],"usedBy":[{"by":"ishou-codegen","nodeName":"意匠リソース生成・整合検査","nodeIcon":"cog","how":"GenerateIshouResources / CheckIshouResources の入力"},{"by":"core-ui","nodeName":":core-ui（意匠テーマ・共通UI部品）","nodeIcon":"palette","how":"IshouTokensSyncTest が IshouTheme.kt との一致を検証"}],"lifecycle":{"backup":"android-kit Git リポジトリにコミット","rebuildable":true,"retention":"正本更新ごとに上書き同期"},"note":"","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"core-ui/ishou/tokens.json","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/ishou/tokens.json"},{"path":"core-ui/build.gradle.kts","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/build.gradle.kts"}],"tests":[]}},{"id":"shelf-local-okuri","node":"local-copies","nodeName":"リポジトリ内の正本写し","icon":"file-spreadsheet","title":"送出分類表写し（core-sync/okuri）","kind":"derived","derivedFrom":[{"id":"shelf-kotoba-okuri","title":"送出分類表正本（okuri/status.tsv）","icon":"table"}],"derivedTo":[{"id":"shelf-maven-artifacts","title":"公開 AAR・Gradle プラグイン成果物","icon":"package"}],"owner":"kotoba-copy のみ更新（MANIFEST SHA-256 で保護）","ownerTone":"ok","sample":"status.tsv（29行）＋ MANIFEST（commit SHA と status.tsv の SHA-256）","tables":["core-sync/okuri/status.tsv","core-sync/okuri/MANIFEST"],"origin":[{"by":"dev-cli","nodeName":"手元開発・品質ゲート","nodeIcon":"terminal","how":"kotoba の go run ./cmd/kotoba-copy -set okuri で複製"}],"usedBy":[{"by":"core-sync","nodeName":":core-sync（Outbox・冪等性・再送）","nodeIcon":"refresh-cw","how":"OutboxPolicyTableTest が全行で OutboxPolicy.classify を検証"}],"lifecycle":{"backup":"android-kit Git リポジトリにコミット","rebuildable":true,"retention":"正本更新ごとに上書き同期"},"note":"","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"core-sync/okuri/status.tsv","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/okuri/status.tsv"},{"path":"core-sync/okuri/MANIFEST","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/okuri/MANIFEST"}],"tests":[{"path":"core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt"}]}},{"id":"shelf-ishou-xml","node":"generated-res","nodeName":"生成 Android 色リソース","icon":"file-code","title":"生成 Android 色リソース（ishou_colors.xml）","kind":"derived","derivedFrom":[{"id":"shelf-local-tokens","title":"意匠トークン写し（core-ui/ishou/tokens.json）","icon":"file-json"}],"derivedTo":[{"id":"shelf-maven-artifacts","title":"公開 AAR・Gradle プラグイン成果物","icon":"package"}],"owner":"GenerateIshouResources のみ更新（手編集禁止・preBuild 検査）","ownerTone":"ok","sample":"\u003ccolor name=\"ishou_paper\">#...\u003c/color>（values/ 昼・values-night/ 夜）","tables":["values/ishou_colors.xml","values-night/ishou_colors.xml"],"origin":[{"by":"ishou-codegen","nodeName":"意匠リソース生成・整合検査","nodeIcon":"cog","how":"./gradlew :core-ui:generateIshouResources で tokens.json から生成"}],"usedBy":[{"by":"consumer-apps","nodeName":"利用側 Android アプリ群","nodeIcon":"smartphone","how":"XML テーマ・通知・時計・ウィジェットから @color/ishou_* で参照"},{"by":"ci-gate","nodeName":"CI・公開・照合ワークフロー","nodeIcon":"logo:github-actions","how":"checkIshouResources が preBuild 前に鮮度を検証"}],"lifecycle":{"backup":"android-kit Git リポジトリにコミット","rebuildable":true,"retention":"tokens.json 更新時に再生成して上書き"},"note":"","verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"core-ui/src/main/res/values/ishou_colors.xml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/res/values/ishou_colors.xml"},{"path":"core-ui/src/main/res/values-night/ishou_colors.xml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/res/values-night/ishou_colors.xml"},{"path":"buildSrc/src/main/kotlin/ishou/IshouResources.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/buildSrc/src/main/kotlin/ishou/IshouResources.kt"}],"tests":[]}},{"id":"shelf-maven-artifacts","node":"github-packages","nodeName":"GitHub Packages（Maven）","icon":"package","title":"公開 AAR・Gradle プラグイン成果物","kind":"derived","derivedFrom":[{"id":"shelf-ishou-xml","title":"生成 Android 色リソース（ishou_colors.xml）","icon":"file-code"},{"id":"shelf-local-okuri","title":"送出分類表写し（core-sync/okuri）","icon":"file-spreadsheet"}],"derivedTo":[],"owner":"publish.yml（v* タグ／手動のみ書き込み可）","ownerTone":"ok","sample":"com.mryk814.androidkit:{core-network,core-sync,core-ui,build-logic}:0.2.1","tables":["core-network AAR","core-sync AAR","core-ui AAR","release-signing plugin POM"],"origin":[{"by":"ci-gate","nodeName":"CI・公開・照合ワークフロー","nodeIcon":"logo:github-actions","how":"publish.yml がテスト・lint 通過後に maven-publish で公開し POM 到達検証"}],"usedBy":[{"by":"consumer-apps","nodeName":"利用側 Android アプリ群","nodeIcon":"smartphone","how":"各アプリの CI が androidKitVersion 指定で依存解決"}],"lifecycle":{"backup":"タグから再ビルド可能（同一版の再公開は不可）","rebuildable":true,"retention":"公開済みバージョンは不変保持"},"note":"","verified_at":"2026-12-15","confidence":"inferred","refs":{"issues":[],"files":[{"path":".github/workflows/publish.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/publish.yml"}],"tests":[]}},{"id":"shelf-keystore-secrets","node":"android-keystore","nodeName":"端末 Keystore・ローカル署名鍵","icon":"key-round","title":"端末 Keystore 鍵・ローカル署名プロパティ","kind":"canonical","derivedFrom":[],"derivedTo":[],"owner":"本人の端末・手元 PC のみ（Git 管理外）","ownerTone":"warn","sample":"Android Keystore alias（AES-GCM） / androidkit.signing.\u003capp>.{storeFile,storePassword,keyAlias,keyPassword}","tables":["AndroidKeyStore","gradle.properties / ORG_GRADLE_PROJECT_*"],"origin":[{"by":"core-network","nodeName":":core-network（通信・疎通・鍵保護）","nodeIcon":"wifi","how":"TokenCipher がアプリ初回利用時に Android Keystore 鍵を生成"},{"by":"dev-cli","nodeName":"手元開発・品質ゲート","nodeIcon":"terminal","how":"本人がローカル gradle.properties または環境変数へ署名鍵情報を設定"}],"usedBy":[{"by":"core-network","nodeName":":core-network（通信・疎通・鍵保護）","nodeIcon":"wifi","how":"API トークンの暗号化・復号に使用"},{"by":"build-logic","nodeName":"リリース署名 Gradle プラグイン","nodeIcon":"shield-check","how":"ReleaseSigningPlugin が release APK/AAB 署名に使用"}],"lifecycle":{"backup":"リリース署名鍵は本人管理（鍵が変わると上書きインストール不可で端末データ消失）","rebuildable":false,"retention":"署名鍵はアプリ存続期間中ずっと同一鍵を維持"},"note":"","verified_at":"2026-12-15","confidence":"inferred","refs":{"issues":[],"files":[{"path":"docs/release-signing.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/docs/release-signing.md"},{"path":"core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt"}],"tests":[]}}],"journeys":[{"id":"j-publish-release","icon":"package-check","name":"v* タグで共通ライブラリを公開しアプリ CI へ届ける","golden":true,"summary":"手元品質ゲート → v* タグ push → self-hosted runner でテスト・lint・公開・POM 到達検証 → 利用側アプリ CI 取得","health":"healthy","issues":[],"steps":[{"node":"dev-cli","title":"手元品質ゲートを通し v* タグを push","what":"configuration-cache 付きで unitTest / assembleDebug / lintDebug と build-logic test を通す"},{"node":"ci-gate","title":"publish.yml がテスト・lint を再実行","what":"一部公開を防ぐため testDebugUnitTest・lintDebug・build-logic test を先に完走させる"},{"node":"ishou-codegen","title":"preBuild 前に色 XML の鮮度を検査","what":"checkIshouResources が tokens.json と res/values*/ishou_colors.xml の一致を確認"},{"node":"github-packages","title":"AAR 3種と署名プラグインを公開・POM 検証","what":"maven-publish 後に Bearer 認証で 5 本の POM が 200 で引けることを確認"},{"node":"consumer-apps","title":"各アプリが androidKitVersion を更新して取得","what":"利用側アプリの CI が GitHub Packages から新版を解決"}],"refs":{"issues":[{"label":"#1","url":"https://github.com/mryk814/android-kit/issues/1"}],"files":[{"path":".github/workflows/publish.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/publish.yml"},{"path":"AGENTS.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/AGENTS.md"}],"tests":[]},"verified_at":"2026-12-15","confidence":"code"},{"id":"j-sync-kotoba","icon":"refresh-cw","name":"kotoba の意匠・送出規約の変更を取り込む","golden":true,"summary":"毎朝照合で差分検知 → 手元同期 → XML 再生成 → 単体テストで Kotlin 側を追随","health":"healthy","issues":[],"steps":[{"node":"kotoba-upstream","title":"正本（kotoba main）の更新を検知","what":"毎朝 6:17 JST の kotoba-upstream.yml または手元 check タスクが差分を落とす"},{"node":"local-copies","title":"tokens.json / okuri の写しを更新","what":"syncIshouTokens または kotoba-copy -set okuri で正本から写し直す"},{"node":"ishou-codegen","title":"Android 色リソース XML を再生成","what":"generateIshouResources で昼夜の ishou_colors.xml を作り直す"},{"node":"generated-res","title":"更新された XML を Git に反映","what":"values/ と values-night/ の差分を確認してコミット"},{"node":"core-ui","title":"単体テストで Kotlin 実装を正本に揃える","what":"IshouTokensSyncTest / OutboxPolicyTableTest が示す食い違いを修正"}],"refs":{"issues":[{"label":"#3","url":"https://github.com/mryk814/android-kit/issues/3"}],"files":[{"path":"README.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/README.md"},{"path":".github/workflows/kotoba-upstream.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/kotoba-upstream.yml"},{"path":"buildSrc/src/main/kotlin/ishou/IshouResources.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/buildSrc/src/main/kotlin/ishou/IshouResources.kt"}],"tests":[]},"verified_at":"2026-12-15","confidence":"code"},{"id":"j-outbox-offline-sync","icon":"send","name":"オフライン書き込みを Outbox 再送し疎通・失敗を診断する","golden":true,"summary":"UUIDv7 冪等キー付き再送 → 2段階疎通・3分類判定 → バナーと診断セクションで復旧","health":"detour","issues":["3. 2段階疎通チェックと暗号化トークンで通信: 本物の Cloudflare Access での実戦検証が awai#231 待ちで保留中（#3）","4. 未送信バナーと診断セクションで本人へ通知: UnsentOutboxBanner の実アプリ画面での見た目・件数表示確認が未完了（#3）"],"steps":[{"node":"consumer-apps","title":"端末 Outbox へ書き込みを積む","what":"まず端末に保存し、UuidV7 で X-Idempotency-Key を採番する"},{"node":"core-sync","title":"WorkManager で再送し結果を 3 分類","what":"OutboxWorkScheduler と OutboxPolicy が Retry / NeedsFix / Failed を判定（行は消さない）"},{"node":"core-network","title":"2段階疎通チェックと暗号化トークンで通信","what":"ConnectionChecker が /healthz → 認証を確認し、他ホスト 302 転送を Unauthorized 扱い","pain":"本物の Cloudflare Access での実戦検証が awai#231 待ちで保留中（#3）","status":"detour"},{"node":"core-ui","title":"未送信バナーと診断セクションで本人へ通知","what":"UnsentOutboxBanner と ConnectionDiagnosticsSection で件数・状態を表示し再送を促す","pain":"UnsentOutboxBanner の実アプリ画面での見た目・件数表示確認が未完了（#3）","status":"detour"}],"refs":{"issues":[{"label":"#3","url":"https://github.com/mryk814/android-kit/issues/3"}],"files":[{"path":"core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt"},{"path":"core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt"},{"path":"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt"}],"tests":[]},"verified_at":"2026-12-15","confidence":"code"},{"id":"j-release-signing-migration","icon":"shield-check","name":"全アプリのリリース署名を 1 方式へ移行する","golden":false,"summary":"各アプリ独自の鍵読み口を廃し、com.mryk814.androidkit.release-signing へ統一する移行経路","health":"broken","issues":["1. 利用側アプリへ署名プラグインを適用: 途切れ (5 アプリ（nemorium / awai / tasken / yamabiko / teqtek）すべて未移行（#1・#3）)","consumer-apps → build-logic: 途切れ (署名プラグイン未移行(0アプリ))"],"steps":[{"node":"consumer-apps","title":"利用側アプリへ署名プラグインを適用","what":"settings.gradle.kts と app/build.gradle.kts に androidKitSigning { app = ... } を設定","pain":"5 アプリ（nemorium / awai / tasken / yamabiko / teqtek）すべて未移行（#1・#3）","status":"broken"},{"node":"build-logic","title":"署名設定を解決し欠損時は release のみ停止","what":"ReleaseSigningPlugin が debug/test/lint を通しつつ release 梱包時だけ欠損キーを報告"},{"node":"android-keystore","title":"ローカル署名鍵で署名し証明書 SHA-256 を照合","what":"apksigner verify で移行前 APK と同一証明書であることを確認してから端末導入"}],"refs":{"issues":[{"label":"#1","url":"https://github.com/mryk814/android-kit/issues/1"},{"label":"#3","url":"https://github.com/mryk814/android-kit/issues/3"}],"files":[{"path":"docs/release-signing.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/docs/release-signing.md"},{"path":"build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt"}],"tests":[]},"verified_at":"2026-12-15","confidence":"code"}],"bigFiles":[{"nodeId":"core-ui","zone":"domain","path":"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt","lines":259,"kb":9,"funcs":5,"samples":["withTool","toMaterialColorScheme","isDark","IshouTheme"],"role":"紙と墨と印の配色トークン定義（Washi/Aizome/Sumi）と Compose テーマ本体","nodeName":":core-ui（意匠テーマ・共通UI部品）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt"},{"nodeId":"core-network","zone":"domain","path":"core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt","lines":186,"kb":7,"funcs":14,"samples":["start","stop","config","checker","ok"],"role":"MockWebServer による2段階疎通・CF Access 302転送・タイムアウトの検証","nodeName":":core-network（通信・疎通・鍵保護）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt"},{"nodeId":"ishou-codegen","zone":"worker","path":"buildSrc/src/main/kotlin/ishou/IshouResources.kt","lines":148,"kb":7,"funcs":7,"samples":["androidHex","resName","render","colors","xml"],"role":"tokens.json から values*/ishou_colors.xml を生成・検証する型付き Gradle タスク","nodeName":"意匠リソース生成・整合検査","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/buildSrc/src/main/kotlin/ishou/IshouResources.kt"},{"nodeId":"core-ui","zone":"domain","path":"core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt","lines":146,"kb":6,"funcs":9,"samples":["group","hex","byToken","assertFollows","hexString"],"role":"tokens.json の写しと IshouTheme.kt の色値・未マップ項目を照合するテスト","nodeName":":core-ui（意匠テーマ・共通UI部品）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt"},{"nodeId":"core-ui","zone":"domain","path":"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt","lines":145,"kb":5,"funcs":1,"samples":["ConnectionDiagnosticsSection"],"role":"設定画面向けの2段階疎通診断セクションUI","nodeName":":core-ui（意匠テーマ・共通UI部品）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt"},{"nodeId":"core-ui","zone":"domain","path":"core-ui/build.gradle.kts","lines":144,"kb":5,"funcs":0,"samples":[],"role":"core-ui 定義・kotoba 同期/照合タスク・preBuild の XML 鮮度検査・Maven 公開設定","nodeName":":core-ui（意匠テーマ・共通UI部品）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/build.gradle.kts"},{"nodeId":"core-ui","zone":"domain","path":"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt","lines":120,"kb":4,"funcs":2,"samples":["OfflineStatusBanner","UnsentOutboxBanner"],"role":"OfflineStatusBanner と UnsentOutboxBanner（実アプリ検証待ち #3）","nodeName":":core-ui（意匠テーマ・共通UI部品）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt"},{"nodeId":"core-network","zone":"domain","path":"core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt","lines":111,"kb":4,"funcs":4,"samples":["check","toError","sameOrigin","applyExtraHeaders"],"role":"/healthz→認証の2段階疎通チェッカー（別ホスト302転送をUnauthorized判定）","nodeName":":core-network（通信・疎通・鍵保護）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt"},{"nodeId":"core-sync","zone":"domain","path":"core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt","lines":107,"kb":4,"funcs":4,"samples":["buildRequest","enqueue"],"role":"WorkManager による接続待ち・指数バックオフ付き Outbox 再送登録","nodeName":":core-sync（Outbox・冪等性・再送）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt"},{"nodeId":"core-sync","zone":"domain","path":"core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt","lines":94,"kb":4,"funcs":7,"samples":["rows","statusesFor","matches","everyDefaultRowMatchesTheTable","ownMarkRowLetsTheAppAnswerWin"],"role":"okuri/status.tsv 全行と MANIFEST SHA-256 を OutboxPolicy.classify と照合","nodeName":":core-sync（Outbox・冪等性・再送）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt"},{"nodeId":"core-sync","zone":"domain","path":"core-sync/build.gradle.kts","lines":91,"kb":3,"funcs":0,"samples":[],"role":"core-sync の Android ライブラリ定義・checkOkuriUpstream タスク・Maven 公開設定","nodeName":":core-sync（Outbox・冪等性・再送）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/build.gradle.kts"},{"nodeId":"build-logic","zone":"boundary","path":"build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt","lines":87,"kb":4,"funcs":5,"samples":["propertyName","toString","resolve","missingMessage","isReleasePackagingTask"],"role":"androidkit.signing.\u003capp>.* の4プロパティ解決と不足時メッセージ生成","nodeName":"リリース署名 Gradle プラグイン","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt"},{"nodeId":"build-logic","zone":"boundary","path":"build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt","lines":81,"kb":3,"funcs":8,"samples":["props","readsAllFourValuesForTheApp","listsOnlyMissingPropertyNamesAndTreatsBlankAsMissing","doesNotReadAnotherAppsValues","resolvesRelativeStoreFileFromRootProject"],"role":"プロパティ解決・空白トリム・相対パス基準・他アプリ非干渉の単体テスト","nodeName":"リリース署名 Gradle プラグイン","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt"},{"nodeId":"core-sync","zone":"domain","path":"core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt","lines":73,"kb":4,"funcs":1,"samples":["classify"],"role":"kotoba/okuri/status.tsv に従う送出結果の3分類と appVerdict 優先ルール","nodeName":":core-sync（Outbox・冪等性・再送）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt"},{"nodeId":"core-ui","zone":"domain","path":"core-ui/src/main/kotlin/com/mryk814/androidkit/ui/RetryableErrorCard.kt","lines":72,"kb":2,"funcs":1,"samples":["RetryableErrorCard"],"role":"再試行ボタン付きの共通エラーカード（MaterialTheme 準拠）","nodeName":":core-ui（意匠テーマ・共通UI部品）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-ui/src/main/kotlin/com/mryk814/androidkit/ui/RetryableErrorCard.kt"},{"nodeId":"core-network","zone":"domain","path":"core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt","lines":71,"kb":3,"funcs":4,"samples":["key","encrypt","decrypt","encodeBase64"],"role":"Android Keystore（AES-GCM 256bit）による API トークンの暗号化・復号","nodeName":":core-network（通信・疎通・鍵保護）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt"},{"nodeId":"core-sync","zone":"domain","path":"core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt","lines":71,"kb":3,"funcs":7,"samples":["retriesOnNetworkFailureAndTransientStatuses","deliversOn2xx","keepsForFixOnUnmarked401_403_404","keepsForFixOnRedirects","failsNonBlockingOnRefused4xxAndMarks409Conflict"],"role":"HTTP ステータス別・リダイレクト・409 競合の分類単体テスト","nodeName":":core-sync（Outbox・冪等性・再送）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt"},{"nodeId":"build-logic","zone":"boundary","path":"build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt","lines":70,"kb":3,"funcs":1,"samples":["apply"],"role":"AGP finalizeDsl へ release 署名設定を適用し不足時のみ梱包タスクを停止","nodeName":"リリース署名 Gradle プラグイン","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt"},{"nodeId":"core-network","zone":"domain","path":"core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt","lines":62,"kb":2,"funcs":7,"samples":["rejectsBlankUrl","prependsHttpsAndStripsTrailingSlash","acceptsExplicitHttpsUrlWithPath","rejectsQueryOrFragment","rejectsCleartextHttpInRelease"],"role":"Tailscale HTTPS 強制と debug 限定 loopback 許可の単体テスト","nodeName":":core-network（通信・疎通・鍵保護）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt"},{"nodeId":"core-network","zone":"domain","path":"core-network/src/main/kotlin/com/mryk814/androidkit/network/NetworkError.kt","lines":59,"kb":2,"funcs":2,"samples":["fromThrowable","fromHttpStatus"],"role":"Offline/Timeout/Unauthorized/ClientError/ServerError/Unknown の統一分類","nodeName":":core-network（通信・疎通・鍵保護）","deltaLines":null,"isNew":false,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/main/kotlin/com/mryk814/androidkit/network/NetworkError.kt"}],"rwMatrix":{"stores":[{"id":"kotoba-upstream","label":"正本 mryk814/kotoba（外部）"},{"id":"local-copies","label":"リポジトリ内の正本写し"},{"id":"generated-res","label":"生成 Android 色リソース"},{"id":"github-packages","label":"GitHub Packages（Maven）"},{"id":"android-keystore","label":"端末 Keystore・ローカル署名鍵"}],"rows":[{"node":"consumer-apps","label":"利用側 Android アプリ群","cells":{"kotoba-upstream":{"text":"—","tone":"none","note":""},"local-copies":{"text":"—","tone":"none","note":""},"generated-res":{"text":"@color/ishou_*を引く","tone":"r","note":"core-ui 経由で XML・通知・時計・ウィジェットから昼夜の色リソースを参照"},"github-packages":{"text":"CIで固定版AARを引く","tone":"r","note":"利用側アプリの CI が maven.pkg.github.com から androidKitVersion 指定で取得"},"android-keystore":{"text":"—","tone":"none","note":""}}},{"node":"dev-cli","label":"手元開発・品質ゲート","cells":{"kotoba-upstream":{"text":"gh認証で正本と照合・同期","tone":"r","note":"syncIshouTokens / checkIshouTokensUpstream / checkOkuriUpstream（--no-configuration-cache）"},"local-copies":{"text":"正本の写しを更新する","tone":"w","note":"syncIshouTokens または kotoba-copy -set okuri で写し直し"},"generated-res":{"text":"—","tone":"none","note":""},"github-packages":{"text":"—","tone":"none","note":""},"android-keystore":{"text":"—","tone":"none","note":""}}},{"node":"ishou-codegen","label":"意匠リソース生成・整合検査","cells":{"kotoba-upstream":{"text":"—","tone":"none","note":""},"local-copies":{"text":"tokens.jsonの写しを読む","tone":"r","note":"GenerateIshouResources / CheckIshouResources が core-ui/ishou/tokens.json を入力に取る"},"generated-res":{"text":"昼夜のishou_colors.xmlを生成","tone":"w","note":"values/ と values-night/ の ishou_colors.xml を生成・差分検知"},"github-packages":{"text":"—","tone":"none","note":""},"android-keystore":{"text":"—","tone":"none","note":""}}}]},"shelfMatrix":{"shelves":[{"id":"shelf-kotoba-tokens","icon":"palette","title":"意匠トークン正本（ishou/tokens.json）","kind":"source","node":"kotoba-upstream"},{"id":"shelf-kotoba-okuri","icon":"table","title":"送出分類表正本（okuri/status.tsv）","kind":"source","node":"kotoba-upstream"},{"id":"shelf-local-tokens","icon":"file-json","title":"意匠トークン写し（core-ui/ishou/tokens.json）","kind":"derived","node":"local-copies"},{"id":"shelf-local-okuri","icon":"file-spreadsheet","title":"送出分類表写し（core-sync/okuri）","kind":"derived","node":"local-copies"},{"id":"shelf-ishou-xml","icon":"file-code","title":"生成 Android 色リソース（ishou_colors.xml）","kind":"derived","node":"generated-res"},{"id":"shelf-maven-artifacts","icon":"package","title":"公開 AAR・Gradle プラグイン成果物","kind":"derived","node":"github-packages"},{"id":"shelf-keystore-secrets","icon":"key-round","title":"端末 Keystore 鍵・ローカル署名プロパティ","kind":"canonical","node":"android-keystore"}],"rows":[{"node":"consumer-apps","icon":"smartphone","label":"利用側 Android アプリ群","cells":{"shelf-kotoba-tokens":{"text":"—","tone":"none","note":""},"shelf-kotoba-okuri":{"text":"—","tone":"none","note":""},"shelf-local-tokens":{"text":"—","tone":"none","note":""},"shelf-local-okuri":{"text":"—","tone":"none","note":""},"shelf-ishou-xml":{"text":"利用・読取","tone":"r","note":"XML テーマ・通知・時計・ウィジェットから @color/ishou_* で参照"},"shelf-maven-artifacts":{"text":"利用・読取","tone":"r","note":"各アプリの CI が androidKitVersion 指定で依存解決"},"shelf-keystore-secrets":{"text":"—","tone":"none","note":""}}},{"node":"dev-cli","icon":"terminal","label":"手元開発・品質ゲート","cells":{"shelf-kotoba-tokens":{"text":"利用・読取","tone":"r","note":"syncIshouTokens / checkIshouTokensUpstream で写し同期・照合"},"shelf-kotoba-okuri":{"text":"利用・読取","tone":"r","note":"kotoba-copy -set okuri で core-sync/okuri へ写し直し"},"shelf-local-tokens":{"text":"生成・書込","tone":"w","note":"./gradlew --no-configuration-cache :core-ui:syncIshouTokens で正本から取得"},"shelf-local-okuri":{"text":"生成・書込","tone":"w","note":"kotoba の go run ./cmd/kotoba-copy -set okuri で複製"},"shelf-ishou-xml":{"text":"—","tone":"none","note":""},"shelf-maven-artifacts":{"text":"—","tone":"none","note":""},"shelf-keystore-secrets":{"text":"生成・書込","tone":"w","note":"本人がローカル gradle.properties または環境変数へ署名鍵情報を設定"}}},{"node":"ci-gate","icon":"logo:github-actions","label":"CI・公開・照合ワークフロー","cells":{"shelf-kotoba-tokens":{"text":"利用・読取","tone":"r","note":"kotoba-upstream.yml が毎朝 main と差分比較"},"shelf-kotoba-okuri":{"text":"利用・読取","tone":"r","note":"kotoba-upstream.yml が毎朝 main と差分比較"},"shelf-local-tokens":{"text":"—","tone":"none","note":""},"shelf-local-okuri":{"text":"—","tone":"none","note":""},"shelf-ishou-xml":{"text":"利用・読取","tone":"r","note":"checkIshouResources が preBuild 前に鮮度を検証"},"shelf-maven-artifacts":{"text":"生成・書込","tone":"w","note":"publish.yml がテスト・lint 通過後に maven-publish で公開し POM 到達検証"},"shelf-keystore-secrets":{"text":"—","tone":"none","note":""}}},{"node":"build-logic","icon":"shield-check","label":"リリース署名 Gradle プラグイン","cells":{"shelf-kotoba-tokens":{"text":"—","tone":"none","note":""},"shelf-kotoba-okuri":{"text":"—","tone":"none","note":""},"shelf-local-tokens":{"text":"—","tone":"none","note":""},"shelf-local-okuri":{"text":"—","tone":"none","note":""},"shelf-ishou-xml":{"text":"—","tone":"none","note":""},"shelf-maven-artifacts":{"text":"—","tone":"none","note":""},"shelf-keystore-secrets":{"text":"利用・読取","tone":"r","note":"ReleaseSigningPlugin が release APK/AAB 署名に使用"}}},{"node":"core-network","icon":"wifi","label":":core-network（通信・疎通・鍵保護）","cells":{"shelf-kotoba-tokens":{"text":"—","tone":"none","note":""},"shelf-kotoba-okuri":{"text":"—","tone":"none","note":""},"shelf-local-tokens":{"text":"—","tone":"none","note":""},"shelf-local-okuri":{"text":"—","tone":"none","note":""},"shelf-ishou-xml":{"text":"—","tone":"none","note":""},"shelf-maven-artifacts":{"text":"—","tone":"none","note":""},"shelf-keystore-secrets":{"text":"生成・利用","tone":"rw","note":"生成: TokenCipher がアプリ初回利用時に Android Keystore 鍵を生成 | 利用: API トークンの暗号化・復号に使用"}}},{"node":"core-sync","icon":"refresh-cw","label":":core-sync（Outbox・冪等性・再送）","cells":{"shelf-kotoba-tokens":{"text":"—","tone":"none","note":""},"shelf-kotoba-okuri":{"text":"—","tone":"none","note":""},"shelf-local-tokens":{"text":"—","tone":"none","note":""},"shelf-local-okuri":{"text":"利用・読取","tone":"r","note":"OutboxPolicyTableTest が全行で OutboxPolicy.classify を検証"},"shelf-ishou-xml":{"text":"—","tone":"none","note":""},"shelf-maven-artifacts":{"text":"—","tone":"none","note":""},"shelf-keystore-secrets":{"text":"—","tone":"none","note":""}}},{"node":"core-ui","icon":"palette","label":":core-ui（意匠テーマ・共通UI部品）","cells":{"shelf-kotoba-tokens":{"text":"—","tone":"none","note":""},"shelf-kotoba-okuri":{"text":"—","tone":"none","note":""},"shelf-local-tokens":{"text":"利用・読取","tone":"r","note":"IshouTokensSyncTest が IshouTheme.kt との一致を検証"},"shelf-local-okuri":{"text":"—","tone":"none","note":""},"shelf-ishou-xml":{"text":"—","tone":"none","note":""},"shelf-maven-artifacts":{"text":"—","tone":"none","note":""},"shelf-keystore-secrets":{"text":"—","tone":"none","note":""}}},{"node":"ishou-codegen","icon":"cog","label":"意匠リソース生成・整合検査","cells":{"shelf-kotoba-tokens":{"text":"—","tone":"none","note":""},"shelf-kotoba-okuri":{"text":"—","tone":"none","note":""},"shelf-local-tokens":{"text":"利用・読取","tone":"r","note":"GenerateIshouResources / CheckIshouResources の入力"},"shelf-local-okuri":{"text":"—","tone":"none","note":""},"shelf-ishou-xml":{"text":"生成・書込","tone":"w","note":"./gradlew :core-ui:generateIshouResources で tokens.json から生成"},"shelf-maven-artifacts":{"text":"—","tone":"none","note":""},"shelf-keystore-secrets":{"text":"—","tone":"none","note":""}}},{"node":"kotoba-upstream","icon":"book-open","label":"正本 mryk814/kotoba（外部）","cells":{"shelf-kotoba-tokens":{"text":"生成・書込","tone":"w","note":"kotoba の tokens.css から export-tokens.cjs で生成"},"shelf-kotoba-okuri":{"text":"生成・書込","tone":"w","note":"全アプリ共通の送出失敗3分類規約として管理"},"shelf-local-tokens":{"text":"—","tone":"none","note":""},"shelf-local-okuri":{"text":"—","tone":"none","note":""},"shelf-ishou-xml":{"text":"—","tone":"none","note":""},"shelf-maven-artifacts":{"text":"—","tone":"none","note":""},"shelf-keystore-secrets":{"text":"—","tone":"none","note":""}}}]},"boundaries":[{"id":"boundary-kotoba-ssot","icon":"book-open","title":"正本（kotoba）→ 写し → 生成物の片方向境界","summary":"色と送出失敗3分類の正本は private な mryk814/kotoba に置き、android-kit 内の写しと XML は手編集禁止","items":["core-ui/ishou/tokens.json と core-sync/okuri/status.tsv は同期タスク・kotoba-copy 経由でのみ更新する","res/values*/ishou_colors.xml は buildSrc の GenerateIshouResources が生成し、CheckIshouResources が preBuild 前に鮮度を強制する","利用側アプリは色を自前へ手写しせず、:core-ui の IshouTheme または @color/ishou_* を直接参照する"],"verified_at":"2026-12-15","confidence":"code","refs":{"issues":[{"label":"#3","url":"https://github.com/mryk814/android-kit/issues/3"}],"files":[{"path":"README.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/README.md"},{"path":"buildSrc/src/main/kotlin/ishou/IshouResources.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/buildSrc/src/main/kotlin/ishou/IshouResources.kt"},{"path":".github/workflows/kotoba-upstream.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/kotoba-upstream.yml"}],"tests":[]}},{"id":"boundary-self-hosted-ci","icon":"shield-alert","title":"公開リポジトリと母艦 PC self-hosted runner の境界","summary":"fork PR の任意コードを母艦 PC で走らせないため pull_request トリガーを置かず、手元ゲート＋main/tag 実行に分ける","items":["ci.yml・publish.yml・kotoba-upstream.yml はいずれも pull_request トリガーを持たない","main に入れる前の品質ゲート（configuration-cache 付き unitTest / assembleDebug / lintDebug / build-logic test）は手元で必ず通す","publish.yml は concurrency.cancel-in-progress: false で直列実行し、テスト・lint 通過後にのみ公開する"],"verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"AGENTS.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/AGENTS.md"},{"path":".github/workflows/ci.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/ci.yml"},{"path":".github/workflows/publish.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/publish.yml"}],"tests":[]}},{"id":"boundary-secrets-and-signing","icon":"key-round","title":"秘密情報・署名鍵・トークンの隔離境界","summary":"API トークン・リリース署名鍵・kotoba 読み取りトークンはコードやログへ出さず、用途別に隔離する","items":["API トークンは端末内 Android Keystore（AES-GCM 256bit）で暗号化し、ConnectionChecker は別ホストへの 302 転送を追わない（extraHeaders 漏洩防止）","リリース署名値は ~/.gradle/gradle.properties または ORG_GRADLE_PROJECT_androidkit.signing.* からのみ読み、不足時も値自体は出力しない","kotoba-upstream.yml は専用 secret KOTOBA_READ_TOKEN（Contents: Read-only）を使い、未設定時は黙って通さず失敗させる"],"verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"docs/release-signing.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/docs/release-signing.md"},{"path":"core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt"},{"path":".github/workflows/kotoba-upstream.yml","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/.github/workflows/kotoba-upstream.yml"}],"tests":[]}},{"id":"boundary-config-cache","icon":"layers","title":"Configuration Cache・K2 Lint とビルド部品の境界","summary":"複合ビルド（includeBuild）と K2 Android Lint を壊さないため、ビルド部品は buildSrc の型付きタスクで書く","items":["モジュール配下に apply(from = ...) の台本プラグインを置かない（Configuration Cache 非互換および K2 Lint 内部エラーの再発防止）","通常の検証と CI は --configuration-cache を有効にし、外部 gh コマンドを呼ぶ正本照合タスクのみ --no-configuration-cache で分離する"],"verified_at":"2026-12-15","confidence":"code","refs":{"issues":[],"files":[{"path":"FAILURES.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/FAILURES.md"},{"path":"AGENTS.md","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/AGENTS.md"},{"path":"buildSrc/src/main/kotlin/ishou/IshouResources.kt","exists":true,"url":"https://github.com/mryk814/android-kit/blob/main/buildSrc/src/main/kotlin/ishou/IshouResources.kt"}],"tests":[]}}]}</script>
+<script>
+(function () {
+  'use strict';
+  const DATA = JSON.parse(document.getElementById('app-map-data').textContent);
+  const ICONS = DATA.icons || {};
+  const NODES = DATA.nodes || [];
+  const LINKS = DATA.links || [];
+  const JOURNEYS = DATA.journeys || [];
+  const BIG_FILES = DATA.bigFiles || [];
+  const DATA_SHELVES = DATA.dataShelves || [];
+  const BOUNDARIES = DATA.boundaries || [];
+  const ALERTS = DATA.alerts || [];
+
+  const CONF_LABEL = { measured: '実測', code: 'コード確認', inferred: '推測' };
+  const HEALTH_LABEL = { healthy: '健全', detour: '迂回あり', broken: '途切れあり' };
+  const MEMO_KEY = 'app_map_memos_' + (DATA.repo || 'default');
+
+  const state = {
+    selectedId: null,
+    hoveredId: null,
+    activeJourneyId: null,
+    activeStepIdx: null,
+    lineMode: 'all',
+    layout: window.innerWidth <= 1080 ? 'vertical' : 'horizontal',
+    manualLayout: false,
+    showDead: false,
+    bloatFilter: 'all',
+    dataFilter: 'all',
+    rwMode: (DATA.shelfMatrix && DATA.shelfMatrix.rows && DATA.shelfMatrix.rows.length) ? 'shelves' : 'stores',
+    memos: {},
+  };
+
+  try {
+    const saved = localStorage.getItem(MEMO_KEY);
+    if (saved) state.memos = JSON.parse(saved);
+  } catch (e) {}
+
+  function esc(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function iconHtml(name, extraCls) {
+    const entry = (name && Object.hasOwn(ICONS, name) && ICONS[name]) || ICONS.box;
+    if (!entry) return '';
+    const cls = extraCls ? ' ' + esc(extraCls) : '';
+    if (entry.type === 'img') {
+      return '<img class="ic-img' + cls + '" src="' + esc(entry.uri) + '" alt="">';
+    }
+    return '<svg class="ic-svg' + cls + '" viewBox="0 0 24 24" aria-hidden="true">' + entry.body + '</svg>';
+  }
+
+  function saveMemos() {
+    try { localStorage.setItem(MEMO_KEY, JSON.stringify(state.memos)); } catch (e) {}
+    updateMemoCount();
+  }
+
+  function getNode(id) { return NODES.find(function (n) { return n.id === id; }); }
+
+  function getVisibleLinks() {
+    return LINKS.filter(function (l) {
+      const a = getNode(l.from), b = getNode(l.to);
+      if (!a || !b) return false;
+      if (!state.showDead && (a.dead || b.dead || l.intent === 'dead')) return false;
+      return true;
+    });
+  }
+
+  function getDegree(id) {
+    return getVisibleLinks().filter(function (l) { return l.from === id || l.to === id; }).length;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  function fallbackCopy(text, okMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast(okMsg); } catch (e) { showToast('コピーできませんでした'); }
+    document.body.removeChild(ta);
+  }
+
+  function copyText(text, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { showToast(okMsg); }).catch(function () { fallbackCopy(text, okMsg); });
+    } else {
+      fallbackCopy(text, okMsg);
+    }
+  }
+
+  function updateMemoCount() {
+    const total = Object.values(state.memos).reduce(function (a, arr) { return a + arr.length; }, 0);
+    document.getElementById('memo-cnt').textContent = String(total);
+  }
+
+  function fmtDelta(n) {
+    return n > 0 ? '+' + n : String(n);
+  }
+
+  function refsHtml(refs) {
+    if (!refs) return '';
+    const parts = [];
+    (refs.issues || []).forEach(function (iss) {
+      parts.push(iss.url
+        ? '<a class="ref-pill" href="' + esc(iss.url) + '" target="_blank" rel="noopener">Issue ' + esc(iss.label) + '</a>'
+        : '<span class="ref-pill">' + esc(iss.label) + '</span>');
+    });
+    (refs.files || []).forEach(function (f) {
+      const cls = f.exists ? 'ref-pill' : 'ref-pill missing-ref';
+      const label = f.path.split('/').pop() + (f.exists ? '' : ' (欠落)');
+      const ic = iconHtml('file-text');
+      parts.push(f.url
+        ? '<a class="' + cls + '" href="' + esc(f.url) + '" target="_blank" rel="noopener" title="' + esc(f.path) + '">' + ic + esc(label) + '</a>'
+        : '<span class="' + cls + '">' + ic + esc(label) + '</span>');
+    });
+    (refs.tests || []).forEach(function (t) {
+      const cls = t.exists ? 'ref-pill' : 'ref-pill missing-ref';
+      const label = t.path.split('/').pop() + (t.exists ? '' : ' (欠落)');
+      const ic = iconHtml('flask-conical');
+      parts.push(t.url
+        ? '<a class="' + cls + '" href="' + esc(t.url) + '" target="_blank" rel="noopener" title="' + esc(t.path) + '">' + ic + esc(label) + '</a>'
+        : '<span class="' + cls + '">' + ic + esc(label) + '</span>');
+    });
+    return parts.length ? '<div class="refs-row">' + parts.join('') + '</div>' : '';
+  }
+
+  function renderDiffStrip() {
+    const wrap = document.getElementById('diff-strip');
+    const s = DATA.summary || {};
+    const d = DATA.diff || {};
+    const hasPrev = Boolean(d.hasPrevious);
+    const deltas = d.deltas || {};
+    const chips = [];
+
+    if (hasPrev) {
+      chips.push('<span class="diff-chip">前回比（' + esc(d.previousAt || '前回') + (d.previousCommit ? ' ' + esc(d.previousCommit) : '') + '）</span>');
+    } else {
+      chips.push('<span class="diff-chip">初回スナップショット（次回から差分表示）</span>');
+    }
+
+    const bypassCls = (d.newBypassLinks && d.newBypassLinks.length) || s.bypass_links > 0 ? 'bad' : 'good';
+    chips.push('<span class="diff-chip ' + bypassCls + '">迂回 ' + esc(s.bypass_links) + '本' + (hasPrev ? '<span class="diff-delta">' + esc(fmtDelta(deltas.bypass || 0)) + '</span>' : '') + '</span>');
+
+    const missCls = s.missing_links > 0 ? 'warn' : 'good';
+    chips.push('<span class="diff-chip ' + missCls + '">途切れ ' + esc(s.missing_links) + '本' + (hasPrev ? '<span class="diff-delta">' + esc(fmtDelta(deltas.missing || 0)) + '</span>' : '') + '</span>');
+
+    if (s.golden_total > 0) {
+      const gCls = s.golden_healthy === s.golden_total ? 'good' : (s.golden_broken > 0 ? 'warn' : 'bad');
+      chips.push('<span class="diff-chip ' + gCls + '">ゴールデンパス健全率 ' + esc(s.golden_healthy) + '/' + esc(s.golden_total) + ' (' + esc(s.golden_rate) + '%)' + (hasPrev ? '<span class="diff-delta">' + esc(fmtDelta(deltas.goldenHealthy || 0)) + '</span>' : '') + '</span>');
+    }
+
+    if (DATA.baseline && !DATA.baseline.missing) {
+      chips.push('<span class="diff-chip ' + (s.baseline_hits > 0 ? 'bad' : 'good') + '">ベースライン ' + esc(s.baseline_hits) + '件' + (hasPrev ? '<span class="diff-delta">' + esc(fmtDelta(deltas.baselineHits || 0)) + '</span>' : '') + '</span>');
+    }
+
+    if (s.stale_nodes > 0) {
+      chips.push('<span class="diff-chip warn">要再確認（更新後） ' + esc(s.stale_nodes) + '箱</span>');
+    }
+    if (s.inferred_items > 0) {
+      chips.push('<span class="diff-chip">推測のまま ' + esc(s.inferred_items) + '件</span>');
+    }
+    if (d.newBypassLinks && d.newBypassLinks.length) {
+      chips.push('<span class="diff-chip bad">' + iconHtml('alert-triangle') + ' 新規迂回: ' + esc(d.newBypassLinks.join('・')) + '</span>');
+    }
+    wrap.innerHTML = chips.join('');
+  }
+
+  function renderAlerts() {
+    const wrap = document.getElementById('alert-cards');
+    wrap.innerHTML = ALERTS.map(function (a) {
+      const itemsHtml = (a.items || []).map(function (it) {
+        if (it.tab) return '<li><button type="button" data-jump-tab="' + esc(it.tab) + '">→ ' + esc(it.label) + '</button></li>';
+        return '<li><button type="button" data-jump="' + esc(it.nodeId) + '">→ ' + esc(it.label) + '</button></li>';
+      }).join('');
+      return '<div class="card ' + esc(a.cls) + '"><div class="ctop"><b>' + esc(a.count) + '</b><span>' + esc(a.title) + '</span></div><div class="csub">' + esc(a.sub) + '</div><ul>' + itemsHtml + '</ul></div>';
+    }).join('');
+
+    wrap.querySelectorAll('[data-jump]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const id = btn.dataset.jump;
+        const node = getNode(id);
+        if (node && node.dead && !state.showDead) {
+          state.showDead = true;
+          document.getElementById('toggle-dead').checked = true;
+        }
+        state.activeJourneyId = null;
+        state.activeStepIdx = null;
+        switchTab('floor');
+        selectNode(id);
+      });
+    });
+    wrap.querySelectorAll('[data-jump-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () { switchTab(btn.dataset.jumpTab); });
+    });
+  }
+
+  function renderJourneysBar() {
+    const bar = document.getElementById('routes-bar');
+    if (!JOURNEYS.length) { bar.style.display = 'none'; return; }
+    bar.innerHTML = '<span class="rlbl">体験パス（' + iconHtml('star') + ' ゴールデンパス）：</span>' +
+      JOURNEYS.map(function (j) {
+        const cls = ['route-btn'];
+        if (j.health === 'detour') cls.push('warn-route');
+        if (j.health === 'broken') cls.push('broken-route');
+        if (state.activeJourneyId === j.id) cls.push('active');
+        const star = j.golden ? iconHtml('star') : '';
+        return '<button type="button" class="' + cls.join(' ') + '" data-journey="' + esc(j.id) + '"><span class="hdot ' + esc(j.health) + '"></span>' + star + iconHtml(j.icon) + '<span>' + esc(j.name) + '</span></button>';
+      }).join('') +
+      (state.activeJourneyId ? '<button type="button" class="route-clear" id="route-clear">解除</button>' : '');
+
+    bar.querySelectorAll('[data-journey]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const jid = btn.dataset.journey;
+        if (state.activeJourneyId === jid) {
+          state.activeJourneyId = null;
+          state.activeStepIdx = null;
+        } else {
+          state.activeJourneyId = jid;
+          state.activeStepIdx = 0;
+          state.selectedId = null;
+        }
+        renderAllFloor();
+      });
+    });
+    const clr = document.getElementById('route-clear');
+    if (clr) clr.addEventListener('click', function () { state.activeJourneyId = null; state.activeStepIdx = null; renderAllFloor(); });
+  }
+
+  function renderTile(n) {
+    const memos = state.memos[n.id] || [];
+    const hasAlert = Boolean(n.alert);
+    const deg = getDegree(n.id);
+    const hubBadge = deg >= 6 ? '<span class="pill hub">線 ' + deg + '本</span>' : '';
+    const maxF = n.metrics && n.metrics.maxFile;
+    const bloatBadge = maxF && maxF.lines >= 1500 ? '<span class="pill bloat">最大 ' + maxF.lines.toLocaleString() + '行</span>' : '';
+    const confBadge = n.confidence === 'inferred' ? '<span class="pill inferred">推測</span>' : '';
+    const staleBadge = n.metrics && n.metrics.stale ? '<span class="pill stale">要再確認</span>' : '';
+    const badgesHtml = (n.badges || []).map(function (b) {
+      return '<span class="pill ' + esc(b.tone || 'meta') + '">' + esc(b.text) + '</span>';
+    }).join('');
+    const dataChipsHtml = n.dataChips && n.dataChips.length
+      ? '<div class="data-chips">' + n.dataChips.map(function (c) { return '<span class="dchip">' + esc(c) + '</span>'; }).join('') + '</div>'
+      : '';
+    const isLogo = typeof n.icon === 'string' && n.icon.indexOf('logo:') === 0;
+    return (
+      '<button type="button" class="tile cat-' + esc(n.cat) + (n.dead ? ' dead-tile' : '') + (hasAlert ? ' has-alert' : '') + '" data-id="' + esc(n.id) + '">' +
+        '<span class="step-badge"></span>' +
+        '<div class="t-top"><span class="t-ic' + (isLogo ? ' has-logo' : '') + '">' + iconHtml(n.icon) + '</span><span class="t-name">' + esc(n.name) + '</span></div>' +
+        '<div class="t-sub">' + esc(n.summary) + '</div>' +
+        '<div class="t-badges">' + hubBadge + bloatBadge + confBadge + staleBadge + badgesHtml + (memos.length ? '<span class="pill memo">メモ ' + memos.length + '</span>' : '') + '</div>' +
+        dataChipsHtml +
+      '</button>'
+    );
+  }
+
+  function renderFloorplan() {
+    const fp = document.getElementById('floorplan');
+    const visible = NODES.filter(function (n) { return state.showDead || !n.dead; });
+    const byZone = function (z) { return visible.filter(function (n) { return n.zone === z; }); };
+
+    fp.classList.toggle('vertical', state.layout === 'vertical');
+    document.querySelectorAll('#layout-mode button').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.layout === state.layout);
+    });
+
+    const domains = byZone('domain');
+    const workers = byZone('worker');
+
+    fp.innerHTML =
+      '<div class="zone z-entry">' +
+        '<div class="zone-head"><h3>1. 入口</h3><small>誰がどこから使うか</small></div>' +
+        '<div class="zone-grid">' + byZone('entry').map(renderTile).join('') + '</div>' +
+      '</div>' +
+      '<div class="zone z-boundary">' +
+        '<div class="zone-head"><h3>2. 関門と通信</h3><small>受付口・権限・旧ルート</small></div>' +
+        '<div class="zone-grid">' + byZone('boundary').map(renderTile).join('') + '</div>' +
+      '</div>' +
+      '<div class="zone z-work">' +
+        '<div class="zone-head"><h3>3. アプリの仕事</h3><small>正本ドメイン ＆ 委任ワーカー</small></div>' +
+        '<div class="work-split">' +
+          '<div class="sub-group">' +
+            '<div class="sub-group-title"><span>正本ドメイン</span><span>' + domains.length + ' 箱</span></div>' +
+            '<div class="zone-grid">' + domains.map(renderTile).join('') + '</div>' +
+          '</div>' +
+          '<div class="sub-group">' +
+            '<div class="sub-group-title"><span>重い仕事（委任ワーカー）</span><span>' + workers.length + ' 箱</span></div>' +
+            '<div class="zone-grid">' + workers.map(renderTile).join('') + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="zone z-store">' +
+        '<div class="zone-head"><h3>4. データの置き場</h3><small>正本・原本・キャッシュ・外</small></div>' +
+        '<div class="zone-grid">' + byZone('store').map(renderTile).join('') + '</div>' +
+      '</div>';
+
+    fp.querySelectorAll('.tile').forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        e.stopPropagation();
+        state.activeJourneyId = null;
+        state.activeStepIdx = null;
+        selectNode(el.dataset.id);
+      });
+      el.addEventListener('mouseenter', function () {
+        if (!state.selectedId && !state.activeJourneyId) {
+          state.hoveredId = el.dataset.id;
+          applyHighlightsAndLines(false);
+        }
+      });
+      el.addEventListener('mouseleave', function () {
+        if (state.hoveredId === el.dataset.id) {
+          state.hoveredId = null;
+          if (!state.selectedId && !state.activeJourneyId) applyHighlightsAndLines(false);
+        }
+      });
+    });
+
+    applyHighlightsAndLines(true);
+  }
+
+  function applyHighlightsAndLines(updateDrawer) {
+    if (updateDrawer === undefined) updateDrawer = true;
+    const tiles = document.querySelectorAll('#floorplan .tile');
+    const svg = document.getElementById('svg-links');
+    const banner = document.getElementById('route-banner');
+    const allLinks = getVisibleLinks();
+
+    tiles.forEach(function (t) {
+      t.classList.remove('selected', 'connected', 'dimmed', 'in-route', 'warn-step', 'step-focus');
+      t.querySelector('.step-badge').textContent = '';
+    });
+
+    // 1) 体験パスモード
+    if (state.activeJourneyId) {
+      const j = JOURNEYS.find(function (x) { return x.id === state.activeJourneyId; });
+      if (j) {
+        const idx = state.activeStepIdx != null ? state.activeStepIdx : 0;
+        const cur = j.steps[idx];
+        banner.className = 'route-banner show' + (j.health === 'detour' ? ' has-warn' : j.health === 'broken' ? ' has-broken' : '');
+        banner.innerHTML =
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>' + iconHtml(j.icon) + ' ' + esc(j.name) + '</b><span>（' + j.steps.length + 'ステップ / ' + esc(HEALTH_LABEL[j.health] || j.health) + '）— ' + esc(j.summary) + '</span></div>' +
+          '<div class="step-nav">' +
+            '<button type="button" class="btn-sm" id="step-prev" ' + (idx <= 0 ? 'disabled style="opacity:.45"' : '') + '>' + iconHtml('chevron-left') + ' 前へ</button>' +
+            '<span class="meta"><b>' + (idx + 1) + ' / ' + j.steps.length + '</b></span>' +
+            '<button type="button" class="btn-sm" id="step-next" ' + (idx >= j.steps.length - 1 ? 'disabled style="opacity:.45"' : '') + '>次へ ' + iconHtml('chevron-right') + '</button>' +
+            '<button type="button" class="btn-sm primary" id="copy-journey-btn">この体験をAIに聞く</button>' +
+          '</div>';
+        document.getElementById('step-prev').addEventListener('click', function () {
+          if (state.activeStepIdx > 0) { state.activeStepIdx--; applyHighlightsAndLines(true); }
+        });
+        document.getElementById('step-next').addEventListener('click', function () {
+          if (state.activeStepIdx < j.steps.length - 1) { state.activeStepIdx++; applyHighlightsAndLines(true); }
+        });
+        document.getElementById('copy-journey-btn').addEventListener('click', function () {
+          const chain = j.steps.map(function (s, i) {
+            return (i + 1) + '. ' + (getNode(s.node)?.name || s.node) + '：' + s.title + (s.pain ? '（※' + s.pain + '）' : '');
+          }).join('\n');
+          copyText(DATA.repo + ' の体験パス「' + j.name + '」を見直したいです。\n\n現在の流れ:\n' + chain + '\n\nこの体験で不要な迂回・途切れ・責務の混ざりを整理する案を出してください。', '体験パスの相談プロンプトをコピーしました');
+        });
+
+        const stepNodeIds = j.steps.map(function (s) { return s.node; });
+        tiles.forEach(function (t) {
+          const indices = [];
+          stepNodeIds.forEach(function (nid, sIdx) { if (nid === t.dataset.id) indices.push(sIdx); });
+          if (indices.length) {
+            t.classList.add('in-route', 'connected');
+            const hasPain = indices.some(function (sIdx) { return Boolean(j.steps[sIdx].pain) || j.steps[sIdx].status === 'detour' || j.steps[sIdx].status === 'broken'; });
+            if (hasPain) t.classList.add('warn-step');
+            if (cur && cur.node === t.dataset.id) t.classList.add('step-focus');
+            t.querySelector('.step-badge').textContent = indices.map(function (n) { return n + 1; }).join(',');
+          } else {
+            t.classList.add('dimmed');
+          }
+        });
+
+        const journeyEdges = [];
+        for (let i = 0; i < j.steps.length - 1; i++) {
+          const u = j.steps[i].node, v = j.steps[i + 1].node;
+          if (u === v) continue;
+          const found = allLinks.find(function (l) { return (l.from === u && l.to === v) || (l.from === v && l.to === u); });
+          const isCurrentHop = (i === idx || i === idx - 1);
+          journeyEdges.push(Object.assign({}, found || { from: u, to: v, intent: 'read', label: (i + 1) + '→' + (i + 2) }, {
+            from: u,
+            to: v,
+            _opacity: isCurrentHop ? 1.0 : 0.68,
+            _width: isCurrentHop ? 3.2 : 2.2,
+            _anim: i === idx,
+            _showLabel: isCurrentHop,
+          }));
+        }
+        const bgEdges = state.lineMode === 'all'
+          ? allLinks.map(function (l) { return Object.assign({}, l, { _opacity: 0.07, _width: 1.2, _showLabel: false }); })
+          : [];
+        requestAnimationFrame(function () { drawSvgLines(bgEdges.concat(journeyEdges)); });
+        if (updateDrawer) renderDrawerJourney(j);
+        return;
+      }
+    }
+
+    banner.className = 'route-banner';
+    banner.innerHTML = '';
+
+    // 2) ノード選択 or ホバー中
+    const focusId = state.selectedId || state.hoveredId;
+    if (focusId) {
+      const related = allLinks.filter(function (l) { return l.from === focusId || l.to === focusId; });
+      const connIds = new Set([focusId]);
+      related.forEach(function (l) { connIds.add(l.from); connIds.add(l.to); });
+
+      tiles.forEach(function (t) {
+        if (t.dataset.id === focusId) t.classList.add('selected');
+        else if (connIds.has(t.dataset.id)) t.classList.add('connected');
+        else t.classList.add('dimmed');
+      });
+
+      const bgEdges = state.lineMode === 'all'
+        ? allLinks.filter(function (l) { return l.from !== focusId && l.to !== focusId; }).map(function (l) { return Object.assign({}, l, { _opacity: 0.06, _width: 1.2, _showLabel: false }); })
+        : [];
+      const fgEdges = related.map(function (l) { return Object.assign({}, l, { _opacity: 0.96, _width: 2.7, _showLabel: true }); });
+      requestAnimationFrame(function () { drawSvgLines(bgEdges.concat(fgEdges)); });
+      if (updateDrawer && state.selectedId) renderDrawerNode(state.selectedId);
+      return;
+    }
+
+    // 3) 未選択時
+    let drawList = [];
+    if (state.lineMode === 'all') {
+      drawList = allLinks.map(function (l) {
+        const isPain = l.intent === 'bypass' || l.intent === 'missing';
+        return Object.assign({}, l, {
+          _opacity: isPain ? 0.94 : (l.intent === 'dead' ? 0.45 : 0.34),
+          _width: isPain ? 2.6 : 1.7,
+          _showLabel: isPain,
+        });
+      });
+    } else if (state.lineMode === 'pain') {
+      drawList = allLinks
+        .filter(function (l) { return l.intent === 'bypass' || l.intent === 'missing'; })
+        .map(function (l) { return Object.assign({}, l, { _opacity: 0.96, _width: 2.7, _showLabel: true }); });
+    }
+
+    if (drawList.length) {
+      requestAnimationFrame(function () { drawSvgLines(drawList); });
+    } else {
+      svg.innerHTML = '';
+    }
+    if (updateDrawer) renderDrawerEmpty();
+  }
+
+  function drawSvgLines(links) {
+    const wrap = document.getElementById('board-wrap');
+    const svg = document.getElementById('svg-links');
+    const wr = wrap.getBoundingClientRect();
+    if (!wr.width || !wr.height) return;
+
+    svg.setAttribute('viewBox', '0 0 ' + wr.width + ' ' + wr.height);
+    const colorMap = { read: '#1d6fa5', write: '#2e7d32', ask: '#7b4fa2', bypass: '#c62828', missing: '#c47f00', dead: '#8a8577' };
+    const dashMap = { read: '', write: '', ask: '', bypass: '7 4', missing: '5 4', dead: '2 4' };
+
+    const defs = '<defs>' + Object.entries(colorMap).map(function (entry) {
+      const k = entry[0], col = entry[1];
+      return '<marker id="arr-' + k + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.8" markerHeight="5.8" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="' + col + '"/></marker>';
+    }).join('') + '</defs>';
+
+    const pathEls = [];
+    const labelEls = [];
+
+    links.forEach(function (l, idx) {
+      const aEl = document.querySelector('#floorplan .tile[data-id="' + CSS.escape(l.from) + '"]');
+      const bEl = document.querySelector('#floorplan .tile[data-id="' + CSS.escape(l.to) + '"]');
+      if (!aEl || !bEl) return;
+      const ar = aEl.getBoundingClientRect();
+      const br = bEl.getBoundingClientRect();
+
+      const jitter = ((idx % 5) - 2) * 4;
+      let x1, y1, x2, y2, cx1, cy1, cx2, cy2;
+      const isVert = state.layout === 'vertical';
+
+      if (isVert && ar.bottom < br.top - 10) {
+        x1 = ar.left + ar.width / 2 - wr.left + jitter; y1 = ar.bottom - wr.top;
+        x2 = br.left + br.width / 2 - wr.left + jitter; y2 = br.top - wr.top;
+        const dy = Math.max(26, (y2 - y1) * 0.48);
+        cx1 = x1; cy1 = y1 + dy;
+        cx2 = x2; cy2 = y2 - dy;
+      } else if (isVert && br.bottom < ar.top - 10) {
+        x1 = ar.left + ar.width / 2 - wr.left + jitter; y1 = ar.top - wr.top;
+        x2 = br.left + br.width / 2 - wr.left + jitter; y2 = br.bottom - wr.top;
+        const dy = Math.max(26, (y1 - y2) * 0.48);
+        cx1 = x1; cy1 = y1 - dy;
+        cx2 = x2; cy2 = y2 + dy;
+      } else if (!isVert && ar.right < br.left - 6) {
+        x1 = ar.right - wr.left; y1 = ar.top + ar.height / 2 - wr.top + jitter;
+        x2 = br.left - wr.left;  y2 = br.top + br.height / 2 - wr.top + jitter;
+        const dx = Math.max(28, (x2 - x1) * 0.45);
+        cx1 = x1 + dx; cy1 = y1;
+        cx2 = x2 - dx; cy2 = y2;
+      } else if (!isVert && br.right < ar.left - 6) {
+        x1 = ar.left - wr.left;  y1 = ar.top + ar.height / 2 - wr.top + jitter;
+        x2 = br.right - wr.left; y2 = br.top + br.height / 2 - wr.top + jitter;
+        const dx = Math.max(28, (x1 - x2) * 0.45);
+        cx1 = x1 - dx; cy1 = y1;
+        cx2 = x2 + dx; cy2 = y2;
+      } else if (isVert) {
+        x1 = ar.left + ar.width / 2 - wr.left; y1 = ar.top - wr.top;
+        x2 = br.left + br.width / 2 - wr.left; y2 = br.top - wr.top;
+        cx1 = x1; cy1 = y1 - 24;
+        cx2 = x2; cy2 = y2 - 24;
+      } else {
+        x1 = ar.right - wr.left - 8; y1 = ar.top + ar.height / 2 - wr.top;
+        x2 = br.right - wr.left - 8; y2 = br.top + br.height / 2 - wr.top;
+        cx1 = x1 + 26; cy1 = y1;
+        cx2 = x2 + 26; cy2 = y2;
+      }
+
+      const st = colorMap[l.intent] ? l.intent : 'read';
+      const dash = l._anim ? '8 4' : dashMap[st];
+      const op = l._opacity != null ? l._opacity : 0.85;
+      const sw = l._width != null ? l._width : 2.2;
+      const cls = l._anim ? 'class="flow-anim"' : '';
+      pathEls.push('<path ' + cls + ' d="M ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' C ' + cx1.toFixed(1) + ' ' + cy1.toFixed(1) + ', ' + cx2.toFixed(1) + ' ' + cy2.toFixed(1) + ', ' + x2.toFixed(1) + ' ' + y2.toFixed(1) + '" fill="none" stroke="' + colorMap[st] + '" stroke-width="' + sw + '" ' + (dash ? 'stroke-dasharray="' + dash + '"' : '') + ' marker-end="url(#arr-' + st + ')" opacity="' + op + '"/>');
+
+      if (l._showLabel && l.label) {
+        const mx = 0.125 * x1 + 0.375 * cx1 + 0.375 * cx2 + 0.125 * x2;
+        const my = 0.125 * y1 + 0.375 * cy1 + 0.375 * cy2 + 0.125 * y2;
+        const textLen = l.label.length * 10.5 + 14;
+        const w = Math.min(wr.width - 8, Math.max(54, textLen));
+        const h = 18;
+        const lx = Math.max(4, Math.min(wr.width - w - 4, mx - w / 2));
+        const ly = Math.max(4, Math.min(wr.height - h - 4, my - h / 2));
+        labelEls.push(
+          '<g transform="translate(' + lx.toFixed(1) + ', ' + ly.toFixed(1) + ')">' +
+            '<rect width="' + w.toFixed(1) + '" height="' + h + '" rx="9" fill="#fffdf8" stroke="' + colorMap[st] + '" stroke-width="1.3" opacity="0.96"/>' +
+            '<text x="' + (w / 2).toFixed(1) + '" y="12.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + colorMap[st] + '">' + esc(l.label) + '</text>' +
+          '</g>'
+        );
+      }
+    });
+
+    svg.innerHTML = defs + pathEls.join('') + labelEls.join('');
+  }
+
+  function selectNode(id) {
+    state.selectedId = id;
+    renderJourneysBar();
+    applyHighlightsAndLines(true);
+  }
+
+  function renderDrawerEmpty() {
+    const all = getVisibleLinks();
+    const bypassCnt = all.filter(function (l) { return l.intent === 'bypass'; }).length;
+    const missCnt = all.filter(function (l) { return l.intent === 'missing'; }).length;
+    const topHubs = NODES.filter(function (n) { return !n.dead; })
+      .map(function (n) { return { n: n, deg: getDegree(n.id) }; })
+      .sort(function (a, b) { return b.deg - a.deg; })
+      .slice(0, 4);
+
+    const drawer = document.getElementById('drawer');
+    drawer.classList.remove('sheet-open');
+    drawer.innerHTML =
+      '<div class="drawer-empty">' +
+        '<h3>いまのこんがらがり概況</h3>' +
+        '<p>全 <b>' + all.length + '</b> 本の線（うち迂回 <b style="color:var(--bypass)">' + bypassCnt + '</b>・途切れ <b style="color:var(--missing)">' + missCnt + '</b>）。赤と黄色の破線にはラベルを常時表示しています。</p>' +
+        '<div class="d-sec">' +
+          '<h4>線が特に集まっている箱（密集トップ4）</h4>' +
+          '<ul class="link-list">' +
+            topHubs.map(function (h) {
+              return '<li class="link-row"><div class="lr-top"><button type="button" class="lr-target" data-go-empty="' + esc(h.n.id) + '">' + iconHtml(h.n.icon) + '<span>' + esc(h.n.name) + '</span></button><span class="pill hub" style="margin-left:auto">線 ' + h.deg + '本</span></div><div class="lr-note">' + esc(h.n.summary) + '</div></li>';
+            }).join('') +
+          '</ul>' +
+        '</div>' +
+        '<div class="d-sec">' +
+          '<h4>見方のヒント</h4>' +
+          '<ul>' +
+            '<li>箱にカーソルを乗せると、<b>矢印の上に「何をしているか」の言葉</b>が出ます</li>' +
+            '<li>箱をクリックすると、根拠リンク・実測ファイル数・肥大ファイルまで覗けます</li>' +
+            '<li>違和感メモを書くと、そのまま AI へ渡せる依頼文をコピーできます</li>' +
+          '</ul>' +
+        '</div>' +
+      '</div>';
+    drawer.querySelectorAll('[data-go-empty]').forEach(function (b) {
+      b.addEventListener('click', function () { selectNode(b.dataset.goEmpty); });
+    });
+  }
+
+  function renderDrawerJourney(j) {
+    const drawer = document.getElementById('drawer');
+    drawer.classList.add('sheet-open');
+    const curIdx = state.activeStepIdx != null ? state.activeStepIdx : 0;
+    drawer.innerHTML =
+      '<div class="d-head"><h2>' + iconHtml(j.icon) + '<span>' + esc(j.name) + '</span></h2><button type="button" class="d-close" id="d-close">閉じる</button></div>' +
+      '<div class="d-meta"><span class="pill ' + (j.health === 'healthy' ? 'ok' : j.health === 'broken' ? 'warn' : 'ng') + '">' + esc(HEALTH_LABEL[j.health] || j.health) + '</span>' + (j.golden ? '<span class="pill plan">' + iconHtml('star') + ' ゴールデンパス</span>' : '') + '</div>' +
+      '<p class="d-desc">' + esc(j.summary) + '</p>' +
+      refsHtml(j.refs) +
+      '<div class="d-sec"><h4>体験ステップ（押すとその矢印が光ります）</h4><ul class="link-list">' +
+      j.steps.map(function (s, i) {
+        const n = getNode(s.node);
+        const isCur = i === curIdx;
+        return '<li class="link-row step-clickable ' + (isCur ? 'step-active ' : '') + (s.pain ? 'step-warn-row' : '') + '" data-step="' + i + '">' +
+          '<div class="lr-top"><b>' + (i + 1) + '.</b>' + (n ? iconHtml(n.icon) : '') + '<b>' + esc(s.title) + '</b></div>' +
+          (s.what ? '<div class="lr-note">' + esc(s.what) + '</div>' : '') +
+          (s.pain ? '<div class="lr-pain">' + iconHtml('alert-triangle') + '<span>' + esc(s.pain) + '</span></div>' : '') +
+        '</li>';
+      }).join('') +
+      '</ul></div>' +
+      '<div class="memo-box"><h4>この体験パスへの違和感メモ</h4><textarea id="j-memo-input" placeholder="例：2段目の旧Preloadを飛ばして1本道にしたい"></textarea><div class="memo-actions"><button type="button" class="btn-sm primary" id="j-memo-copy">メモ付きでAI依頼をコピー</button></div></div>';
+
+    drawer.querySelector('#d-close').addEventListener('click', function () { state.activeJourneyId = null; state.activeStepIdx = null; renderAllFloor(); });
+    drawer.querySelectorAll('[data-step]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        state.activeStepIdx = Number(el.dataset.step);
+        applyHighlightsAndLines(true);
+      });
+    });
+    drawer.querySelector('#j-memo-copy').addEventListener('click', function () {
+      const note = drawer.querySelector('#j-memo-input').value.trim();
+      const chain = j.steps.map(function (s, i) { return (i + 1) + '. ' + (getNode(s.node)?.name || s.node) + '：' + s.title + (s.pain ? '（※' + s.pain + '）' : ''); }).join('\n');
+      copyText(DATA.repo + ' の体験パス「' + j.name + '」について相談です。\n\n現在の流れ:\n' + chain + '\n\n気になった点:\n- ' + (note || 'このパスの迂回や段数を減らしたい') + '\n\n実コードを踏まえて整理案を教えてください。', '体験パスのプロンプトをコピーしました');
+    });
+  }
+
+  function renderDrawerNode(id) {
+    const n = getNode(id);
+    if (!n) return renderDrawerEmpty();
+    const outLinks = LINKS.filter(function (l) { return l.from === id && (state.showDead || l.intent !== 'dead'); });
+    const inLinks = LINKS.filter(function (l) { return l.to === id && (state.showDead || l.intent !== 'dead'); });
+    const topFiles = (n.metrics && n.metrics.topFiles) || [];
+    const memos = state.memos[id] || [];
+
+    const renderLinkItem = function (l, dir) {
+      const otherId = dir === 'out' ? l.to : l.from;
+      const other = getNode(otherId);
+      return '<li class="link-row">' +
+        '<div class="lr-top"><span class="verb-tag ' + esc(l.intent) + '">' + esc(l.label) + '</span><span>' + (dir === 'out' ? '→' : '←') + '</span><button type="button" class="lr-target" data-go="' + esc(otherId) + '">' + esc(other ? other.name : otherId) + '</button></div>' +
+        (l.note ? '<div class="lr-note">' + esc(l.note) + '</div>' : '') +
+        refsHtml(l.refs) +
+      '</li>';
+    };
+
+    const filesHtml = topFiles.length ? (
+      '<div class="d-sec"><h4>この箱の実測ファイル（最大順）</h4>' +
+      topFiles.map(function (f) {
+        const pct = Math.min(100, Math.round((f.lines / Math.max(1000, (BIG_FILES[0]?.lines || 3400))) * 100));
+        const stat = f.lines.toLocaleString() + '行' + (f.funcs ? ' / ' + f.funcs + '関数' : '') + ' (' + f.kb + 'KB)';
+        const shortPath = f.path.split('/').slice(-2).join('/');
+        return '<div class="file-bar-row">' +
+          '<div class="fb-top"><span class="fb-path">' + (f.url ? '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(shortPath) + '</a>' : esc(shortPath)) + '</span><span class="fb-stat">' + esc(stat) + '</span></div>' +
+          '<div class="fb-track"><div class="fb-fill" style="width:' + pct + '%"></div></div>' +
+          '<div class="fb-funcs">' + (f.role ? esc(f.role) + '<br>' : '') + (f.samples && f.samples.length ? '主な関数: ' + esc(f.samples.join(', ')) : '') + '</div>' +
+        '</div>';
+      }).join('') +
+      '<button type="button" class="btn-sm" id="jump-bloat-tab">肥大ランキング全体を見る →</button></div>'
+    ) : '';
+
+    const m = n.metrics || {};
+    const drawer = document.getElementById('drawer');
+    drawer.classList.add('sheet-open');
+    drawer.innerHTML =
+      '<div class="d-head"><h2>' + iconHtml(n.icon) + '<span>' + esc(n.name) + '</span></h2><button type="button" class="d-close" id="d-close">閉じる</button></div>' +
+      '<div class="d-meta">' +
+        '<span class="pill hub">線 ' + getDegree(id) + '本</span>' +
+        '<span class="pill ' + (n.confidence === 'inferred' ? 'inferred' : 'meta') + '">' + esc(CONF_LABEL[n.confidence] || n.confidence) + ' (' + esc(n.verified_at) + ')</span>' +
+        (m.stale ? '<span class="pill stale">要再確認 (更新: ' + esc(m.lastModified) + ')</span>' : '') +
+        (m.fileCount ? '<span class="pill meta">' + m.fileCount + ' files / ' + m.totalLines.toLocaleString() + '行</span>' : '') +
+        (n.badges || []).map(function (b) { return '<span class="pill ' + esc(b.tone || 'meta') + '">' + esc(b.text) + '</span>'; }).join('') +
+        (n.paths || []).map(function (p) { return '<code>' + esc(p) + '</code>'; }).join('') +
+      '</div>' +
+      (n.alert ? '<div class="d-alert ' + esc(n.alert.tone || '') + '">' + esc(n.alert.text) + '</div>' : '') +
+      '<p class="d-desc">' + esc(n.details || n.summary) + '</p>' +
+      refsHtml(n.refs) +
+      filesHtml +
+      '<div class="d-sec"><h4>出ていく矢印（' + outLinks.length + '）</h4>' + (outLinks.length ? '<ul class="link-list">' + outLinks.map(function (l) { return renderLinkItem(l, 'out'); }).join('') + '</ul>' : '<div class="meta">なし</div>') + '</div>' +
+      '<div class="d-sec"><h4>入ってくる矢印（' + inLinks.length + '）</h4>' + (inLinks.length ? '<ul class="link-list">' + inLinks.map(function (l) { return renderLinkItem(l, 'in'); }).join('') + '</ul>' : '<div class="meta">なし</div>') + '</div>' +
+      '<div class="memo-box"><h4>違和感メモ（AIへのコメント下書き）</h4><textarea id="memo-input" placeholder="例：このファイル3,000行超えは分割したほうがよくない？"></textarea><div class="memo-actions"><button type="button" class="btn-sm primary" id="memo-add">メモを追加</button><button type="button" class="btn-sm" id="memo-copy-one">この箱だけコピー</button></div>' +
+      '<div class="saved-memos">' + memos.map(function (memoText, idx) {
+        return '<div class="saved-memo-item"><span>' + esc(memoText) + '</span><button type="button" data-del-memo="' + idx + '" title="削除" aria-label="削除">' + iconHtml('x-circle') + '</button></div>';
+      }).join('') + '</div></div>';
+
+    drawer.querySelector('#d-close').addEventListener('click', function () { state.selectedId = null; renderAllFloor(); });
+    drawer.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { selectNode(b.dataset.go); }); });
+    const jb = drawer.querySelector('#jump-bloat-tab');
+    if (jb) jb.addEventListener('click', function () { switchTab('bloat'); });
+
+    drawer.querySelector('#memo-add').addEventListener('click', function () {
+      const v = drawer.querySelector('#memo-input').value.trim();
+      if (!v) return;
+      state.memos[id] = state.memos[id] || [];
+      state.memos[id].push(v);
+      saveMemos();
+      renderFloorplan();
+      renderDrawerNode(id);
+      showToast('違和感メモを追加しました');
+    });
+    drawer.querySelector('#memo-copy-one').addEventListener('click', function () {
+      const v = drawer.querySelector('#memo-input').value.trim();
+      const lines = (state.memos[id] || []).slice();
+      if (v) lines.push(v);
+      const body = lines.length ? lines.map(function (x) { return '- ' + x; }).join('\n') : '- 構成と肥大箇所の整理案を確認したい';
+      copyText(DATA.repo + ' の「' + n.name + '」(' + (n.paths || []).join(', ') + ') について確認したいです。\n\n違和感・確認したい点:\n' + body + '\n\n現在のつながりとコード実態を踏まえて、整理案を出してください。', 'この箱のプロンプトをコピーしました');
+    });
+    drawer.querySelectorAll('[data-del-memo]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const idx = Number(btn.dataset.delMemo);
+        state.memos[id].splice(idx, 1);
+        if (!state.memos[id].length) delete state.memos[id];
+        saveMemos();
+        renderFloorplan();
+        renderDrawerNode(id);
+      });
+    });
+  }
+
+  function renderDataTab() {
+    const fWrap = document.getElementById('data-filters');
+    const lWrap = document.getElementById('data-lineage');
+    const wrap = document.getElementById('data-cards');
+    if (!DATA_SHELVES.length) {
+      fWrap.innerHTML = '';
+      lWrap.style.display = 'none';
+      wrap.innerHTML = '<div class="meta">data_shelves がまだ定義されていません。</div>';
+      return;
+    }
+    const kindMeta = {
+      source: { label: '一次資産', tone: 'ng' },
+      canonical: { label: '正本状態', tone: 'plan' },
+      derived: { label: '再構築可', tone: 'ok' },
+      cache: { label: '一時キャッシュ', tone: 'meta' },
+    };
+    const filters = [
+      { k: 'all', label: 'すべて (' + DATA_SHELVES.length + ')' },
+      { k: 'source', label: '一次資産' },
+      { k: 'canonical', label: '正本状態' },
+      { k: 'derived', label: '再構築可' },
+      { k: 'cache', label: '一時キャッシュ' },
+    ];
+    fWrap.innerHTML = filters.map(function (f) {
+      return '<button type="button" class="route-btn ' + (state.dataFilter === f.k ? 'active' : '') + '" data-df="' + esc(f.k) + '">' + esc(f.label) + '</button>';
+    }).join('');
+    fWrap.querySelectorAll('[data-df]').forEach(function (b) {
+      b.addEventListener('click', function () { state.dataFilter = b.dataset.df; renderDataTab(); });
+    });
+
+    const chains = DATA_SHELVES.filter(function (s) { return s.derivedFrom && s.derivedFrom.length; });
+    if (chains.length) {
+      lWrap.style.display = 'flex';
+      lWrap.innerHTML = '<b>データの派生系譜：</b>' + chains.map(function (s) {
+        const parents = s.derivedFrom.map(function (p) { return iconHtml(p.icon) + ' <span>' + esc(p.title) + '</span>'; }).join(' + ');
+        return '<span class="lineage-chip">' + parents + ' → <b>' + iconHtml(s.icon) + ' ' + esc(s.title) + '</b></span>';
+      }).join('');
+    } else {
+      lWrap.style.display = 'none';
+    }
+
+    const list = DATA_SHELVES.filter(function (d) { return state.dataFilter === 'all' || (d.kind || 'canonical') === state.dataFilter; });
+    wrap.innerHTML = list.map(function (d) {
+      const km = kindMeta[d.kind || 'canonical'] || kindMeta.canonical;
+      const originHtml = (d.origin && d.origin.length)
+        ? '<ul class="lc-list">' + d.origin.map(function (o) {
+            return '<li><button type="button" class="lc-node-btn" data-jump-data="' + esc(o.by) + '">' + iconHtml(o.nodeIcon) + '<span>' + esc(o.nodeName) + '</span></button><span>— ' + esc(o.how) + '</span></li>';
+          }).join('') + '</ul>'
+        : '<div class="meta">定義なし</div>';
+      const usedHtml = (d.usedBy && d.usedBy.length)
+        ? '<ul class="lc-list">' + d.usedBy.map(function (u) {
+            return '<li><button type="button" class="lc-node-btn" data-jump-data="' + esc(u.by) + '">' + iconHtml(u.nodeIcon) + '<span>' + esc(u.nodeName) + '</span></button><span>— ' + esc(u.how) + '</span></li>';
+          }).join('') + '</ul>'
+        : '<div class="meta">定義なし</div>';
+      const parentsHtml = (d.derivedFrom && d.derivedFrom.length)
+        ? '<div class="meta" style="margin-top:4px;display:flex;align-items:center;gap:4px;flex-wrap:wrap"><b>派生元：</b>' + d.derivedFrom.map(function (p) { return '<span style="display:inline-flex;align-items:center;gap:3px">' + iconHtml(p.icon) + esc(p.title) + '</span>'; }).join('、') + '</div>'
+        : '';
+      const life = d.lifecycle;
+      const lifeHtml = life
+        ? (life.rebuildable ? '<span class="pill ok">消しても再生成可</span> ' : '<span class="pill ng">失うと戻らない</span> ') +
+          (life.backup ? '<div style="margin-top:3px"><b>控え：</b>' + esc(life.backup) + '</div>' : '') +
+          (life.retention ? '<div style="margin-top:2px"><b>保持・削除：</b>' + esc(life.retention) + '</div>' : '')
+        : '<div class="meta">' + esc(d.owner) + '</div>';
+
+      return '<div class="data-card">' +
+        '<h3>' + iconHtml(d.icon) + '<span>' + esc(d.title) + '</span> <span class="pill ' + esc(km.tone) + '">' + esc(km.label) + '</span></h3>' +
+        '<div><span class="pill ' + esc(d.ownerTone || 'meta') + '">' + esc(d.owner) + '</span>' + (d.confidence === 'inferred' ? ' <span class="pill inferred">推測</span>' : '') + '</div>' +
+        '<div class="data-sample"><b>1件ぶんの例：</b>' + esc(d.sample) + '</div>' +
+        '<div class="lc-steps">' +
+          '<div class="lc-step s-origin"><div class="lc-title">① どこから取る・生まれるか</div>' + originHtml + '</div>' +
+          '<div class="lc-step s-store"><div class="lc-title">② どこに貯まるか（<button type="button" class="lc-node-btn" data-jump-data="' + esc(d.node) + '">' + esc(d.nodeName) + '</button>）</div>' +
+            (d.tables && d.tables.length ? '<code>' + esc(d.tables.join(' / ')) + '</code>' : '<span class="meta">—</span>') +
+            parentsHtml +
+          '</div>' +
+          '<div class="lc-step s-use"><div class="lc-title">③ どこで使うか</div>' + usedHtml + '</div>' +
+          '<div class="lc-step s-life"><div class="lc-title">④ 控えと寿命</div>' + lifeHtml + '</div>' +
+        '</div>' +
+        (d.note ? '<div style="font-size:12px;color:var(--text)">' + esc(d.note) + '</div>' : '') +
+        refsHtml(d.refs) +
+        '<div class="data-foot">' +
+          '<button type="button" class="btn-sm" data-jump-data="' + esc(d.node) + '">置き場を見取り図で見る →</button>' +
+          '<button type="button" class="btn-sm primary" data-copy-shelf="' + esc(d.id) + '">このデータの扱いをAIに相談</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    wrap.querySelectorAll('[data-jump-data]').forEach(function (b) {
+      b.addEventListener('click', function (e) { e.stopPropagation(); switchTab('floor'); selectNode(b.dataset.jumpData); });
+    });
+    wrap.querySelectorAll('[data-copy-shelf]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const d = DATA_SHELVES.find(function (x) { return x.id === b.dataset.copyShelf; });
+        if (!d) return;
+        const orig = (d.origin || []).map(function (o) { return o.nodeName + ': ' + o.how; }).join(' / ') || '未記入';
+        const used = (d.usedBy || []).map(function (u) { return u.nodeName + ': ' + u.how; }).join(' / ') || '未記入';
+        const life = d.lifecycle ? [d.lifecycle.rebuildable ? '再生成可' : '再生成不可', d.lifecycle.backup, d.lifecycle.retention].filter(Boolean).join(' / ') : d.owner;
+        copyText(DATA.repo + ' のデータ棚「' + d.title + '」のライフサイクルを確認したいです。\n\n- 置き場: ' + d.nodeName + ' (' + (d.tables || []).join(', ') + ')\n- 取得/生成: ' + orig + '\n- 利用先: ' + used + '\n- 控え/寿命: ' + life + '\n\nこのデータの境界・控え・削除時の整合性に抜けや改善点がないか見てください。', 'データライフサイクルの相談プロンプトをコピーしました');
+      });
+    });
+  }
+
+  function renderBloatTab() {
+    const filters = [
+      { k: 'all', label: 'すべて' },
+      { k: 'entry', label: '1. 入口（UI）' },
+      { k: 'boundary', label: '2. 関門' },
+      { k: 'domain', label: '3. 仕事（domain）' },
+      { k: 'worker', label: '3. 仕事（worker）' },
+      { k: 'store', label: '4. データ（store）' },
+    ];
+    const fWrap = document.getElementById('bloat-filters');
+    fWrap.innerHTML = filters.map(function (f) {
+      return '<button type="button" class="route-btn ' + (state.bloatFilter === f.k ? 'active' : '') + '" data-bf="' + esc(f.k) + '">' + esc(f.label) + '</button>';
+    }).join('');
+    fWrap.querySelectorAll('[data-bf]').forEach(function (b) {
+      b.addEventListener('click', function () { state.bloatFilter = b.dataset.bf; renderBloatTab(); });
+    });
+
+    const list = BIG_FILES.filter(function (f) { return state.bloatFilter === 'all' || f.zone === state.bloatFilter; });
+    const lWrap = document.getElementById('bloat-list');
+    if (!list.length) {
+      lWrap.innerHTML = '<div class="meta">該当する実測ファイルがありません。</div>';
+      return;
+    }
+    const maxLines = Math.max(1000, list[0]?.lines || 3400);
+    lWrap.innerHTML = list.map(function (f, i) {
+      const pct = Math.min(100, Math.round((f.lines / maxLines) * 100));
+      const deltaStr = f.isNew ? '（新規）' : (f.deltaLines ? '（前回比 ' + fmtDelta(f.deltaLines) + '行）' : '');
+      const stat = f.lines.toLocaleString() + '行' + deltaStr + (f.funcs ? ' / 関数 ' + f.funcs + '個' : '') + '（' + f.kb + ' KB）';
+      return '<div class="file-bar-row" style="background:var(--card);padding:10px 12px">' +
+        '<div class="fb-top"><span class="fb-path">' + (i + 1) + '. ' + (f.url ? '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.path) + '</a>' : esc(f.path)) + '</span><span class="fb-stat">' + esc(stat) + '</span></div>' +
+        '<div class="fb-track"><div class="fb-fill" style="width:' + pct + '%"></div></div>' +
+        (f.role ? '<div style="font-size:12.5px;margin-bottom:4px">' + esc(f.role) + '</div>' : '') +
+        (f.samples && f.samples.length ? '<div class="fb-funcs" style="margin-bottom:6px"><b>含まれる関数・要素の例：</b>' + esc(f.samples.join(' / ')) + '</div>' : '') +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+          (f.nodeId ? '<button type="button" class="btn-sm" data-bf-jump="' + esc(f.nodeId) + '">見取り図「' + esc(f.nodeName) + '」へ</button>' : '') +
+          '<button type="button" class="btn-sm primary" data-bf-copy="' + i + '">このファイルの分割案をAIに聞く</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    lWrap.querySelectorAll('[data-bf-jump]').forEach(function (b) {
+      b.addEventListener('click', function (e) { e.stopPropagation(); switchTab('floor'); selectNode(b.dataset.bfJump); });
+    });
+    lWrap.querySelectorAll('[data-bf-copy]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const f = list[Number(b.dataset.bfCopy)];
+        const sizeStr = f.lines + '行' + (f.funcs ? '・' + f.funcs + '関数' : '');
+        copyText(DATA.repo + ' の `' + f.path + '` が ' + sizeStr + ' に肥大化しています' + (f.role ? '（役割: ' + f.role + '）' : '') + '。\n\n責務ごとに安全に分割するとしたら、どういう単位に分けるのが良さそうか、依存の少ない順で提案してください。', '分割相談プロンプトをコピーしました');
+      });
+    });
+  }
+
+  function renderRwMatrix() {
+    const modeWrap = document.getElementById('rw-mode');
+    const tbl = document.getElementById('rw-table');
+    const hasShelves = Boolean(DATA.shelfMatrix && DATA.shelfMatrix.rows && DATA.shelfMatrix.rows.length);
+    if (hasShelves) {
+      modeWrap.style.display = 'inline-flex';
+      modeWrap.innerHTML =
+        '<button type="button" data-rwm="shelves" class="' + (state.rwMode === 'shelves' ? 'active' : '') + '">データ棚ごと（ライフサイクル詳細）</button>' +
+        '<button type="button" data-rwm="stores" class="' + (state.rwMode === 'stores' ? 'active' : '') + '">置き場ごと（箱単位）</button>';
+      modeWrap.querySelectorAll('[data-rwm]').forEach(function (b) {
+        b.addEventListener('click', function () { state.rwMode = b.dataset.rwm; renderRwMatrix(); });
+      });
+    } else {
+      modeWrap.style.display = 'none';
+      state.rwMode = 'stores';
+    }
+
+    if (state.rwMode === 'shelves' && hasShelves) {
+      const sm = DATA.shelfMatrix;
+      tbl.innerHTML =
+        '<thead><tr><th>誰・どの仕事 ＼ データ棚</th>' + sm.shelves.map(function (sh) {
+          return '<th><button type="button" class="lr-target" data-jump-m="' + esc(sh.node) + '">' + iconHtml(sh.icon) + '<span>' + esc(sh.title) + '</span></button></th>';
+        }).join('') + '</tr></thead>' +
+        '<tbody>' + sm.rows.map(function (r) {
+          return '<tr><th><button type="button" class="lr-target" data-jump-m="' + esc(r.node) + '">' + (r.icon ? iconHtml(r.icon) : '') + '<span>' + esc(r.label) + '</span></button></th>' +
+            sm.shelves.map(function (sh) {
+              const cell = r.cells[sh.id] || { text: '—', tone: 'none', note: '' };
+              const cls = 'rw-' + (cell.tone || 'none');
+              return '<td class="cell-btn ' + esc(cls) + '" title="' + esc(cell.note) + '" data-jump-m="' + esc(r.node) + '">' + esc(cell.text) + '</td>';
+            }).join('') +
+          '</tr>';
+        }).join('') + '</tbody>';
+    } else {
+      const mtx = DATA.rwMatrix || { stores: [], rows: [] };
+      if (!mtx.stores.length || !mtx.rows.length) {
+        tbl.innerHTML = '<tbody><tr><td class="meta">読み書き関係がまだありません。</td></tr></tbody>';
+        return;
+      }
+      tbl.innerHTML =
+        '<thead><tr><th>入口 / 仕事 ＼ データ置き場</th>' + mtx.stores.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join('') + '</tr></thead>' +
+        '<tbody>' + mtx.rows.map(function (r) {
+          return '<tr><th><button type="button" class="lr-target" data-jump-m="' + esc(r.node) + '">' + esc(r.label) + '</button></th>' +
+            mtx.stores.map(function (c) {
+              const cell = r.cells[c.id] || { text: '—', tone: 'none', note: '' };
+              const cls = 'rw-' + (cell.tone || 'none');
+              return '<td class="cell-btn ' + esc(cls) + '" title="' + esc(cell.note) + '" data-jump-m="' + esc(r.node) + '">' + esc(cell.text) + '</td>';
+            }).join('') +
+          '</tr>';
+        }).join('') + '</tbody>';
+    }
+
+    tbl.querySelectorAll('[data-jump-m]').forEach(function (el) {
+      el.addEventListener('click', function (e) { e.stopPropagation(); state.activeJourneyId = null; switchTab('floor'); selectNode(el.dataset.jumpM); });
+    });
+  }
+
+  function renderBoundaryCards() {
+    const wrap = document.getElementById('boundary-cards');
+    if (!BOUNDARIES.length) {
+      wrap.innerHTML = '<div class="meta">boundaries がまだ定義されていません。</div>';
+      return;
+    }
+    wrap.innerHTML = BOUNDARIES.map(function (d) {
+      return '<div class="info-card">' +
+        '<h3>' + iconHtml(d.icon) + '<span>' + esc(d.title) + '</span>' + (d.confidence === 'inferred' ? ' <span class="pill inferred">推測</span>' : '') + '</h3>' +
+        (d.summary ? '<p style="color:var(--muted);margin:0 0 6px">' + esc(d.summary) + '</p>' : '') +
+        '<ul>' + (d.items || []).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' +
+        refsHtml(d.refs) +
+      '</div>';
+    }).join('');
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === name)); });
+    document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.toggle('active', p.id === 'tab-' + name); });
+    if (name === 'floor') requestAnimationFrame(function () { applyHighlightsAndLines(false); });
+  }
+
+  function renderAllFloor() {
+    renderJourneysBar();
+    renderFloorplan();
+  }
+
+  document.querySelectorAll('#layout-mode button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.manualLayout = true;
+      state.layout = btn.dataset.layout;
+      renderFloorplan();
+    });
+  });
+
+  document.querySelectorAll('#line-mode button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.lineMode = btn.dataset.mode;
+      document.querySelectorAll('#line-mode button').forEach(function (b) { b.classList.toggle('active', b.dataset.mode === state.lineMode); });
+      applyHighlightsAndLines(false);
+    });
+  });
+
+  const qInput = document.getElementById('q');
+  const qList = document.getElementById('search-results');
+  qInput.addEventListener('input', function () {
+    const kw = qInput.value.trim().toLowerCase();
+    if (!kw) { qList.classList.remove('open'); qList.innerHTML = ''; return; }
+    const nodeHits = NODES.filter(function (n) {
+      const issues = (n.refs?.issues || []).map(function (x) { return x.label; });
+      const hay = [n.id, n.name, n.summary, n.details, ...n.paths, ...n.dataChips, ...issues, n.alert?.text || ''].join(' ').toLowerCase();
+      return hay.includes(kw);
+    }).map(function (n) { return { id: n.id, icon: n.icon, label: n.name, sub: n.zone }; });
+    const fileHits = BIG_FILES.filter(function (f) { return (f.path + ' ' + f.role).toLowerCase().includes(kw); })
+      .map(function (f) { return { id: f.nodeId, icon: 'file-text', label: f.path.split('/').pop(), sub: f.lines + '行' }; });
+    const shelfHits = DATA_SHELVES.filter(function (s) { return (s.title + ' ' + s.sample + ' ' + s.tables.join(' ')).toLowerCase().includes(kw); })
+      .map(function (s) { return { id: s.node, icon: s.icon, label: s.title, sub: 'データ棚' }; });
+    const hits = nodeHits.concat(fileHits, shelfHits).filter(function (h) { return h.id; }).slice(0, 12);
+
+    if (!hits.length) {
+      qList.innerHTML = '<li style="padding:6px 8px;color:var(--muted);font-size:12px">見つかりませんでした</li>';
+    } else {
+      qList.innerHTML = hits.map(function (h) {
+        return '<li><button type="button" data-pick="' + esc(h.id) + '">' + iconHtml(h.icon) + '<span>' + esc(h.label) + '</span><small>' + esc(h.sub) + '</small></button></li>';
+      }).join('');
+      qList.querySelectorAll('[data-pick]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const id = b.dataset.pick;
+          const node = getNode(id);
+          if (node && node.dead && !state.showDead) { state.showDead = true; document.getElementById('toggle-dead').checked = true; }
+          qInput.value = '';
+          qList.classList.remove('open');
+          state.activeJourneyId = null;
+          state.activeStepIdx = null;
+          switchTab('floor');
+          selectNode(id);
+        });
+      });
+    }
+    qList.classList.add('open');
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.tools')) qList.classList.remove('open');
+    if (!e.target.closest('.tile, .drawer, .routes-bar, .route-banner, .cards, .results, [data-jump-data], [data-bf-jump], [data-jump-m]')) {
+      if (state.selectedId) { state.selectedId = null; applyHighlightsAndLines(true); }
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      qList.classList.remove('open');
+      state.selectedId = null;
+      state.activeJourneyId = null;
+      state.activeStepIdx = null;
+      renderAllFloor();
+    } else if (state.activeJourneyId && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      const j = JOURNEYS.find(function (x) { return x.id === state.activeJourneyId; });
+      if (!j) return;
+      if (e.key === 'ArrowRight' && state.activeStepIdx < j.steps.length - 1) {
+        state.activeStepIdx++;
+        applyHighlightsAndLines(true);
+      } else if (e.key === 'ArrowLeft' && state.activeStepIdx > 0) {
+        state.activeStepIdx--;
+        applyHighlightsAndLines(true);
+      }
+    }
+  });
+
+  document.getElementById('toggle-dead').addEventListener('change', function (e) {
+    state.showDead = e.target.checked;
+    renderAllFloor();
+  });
+
+  document.querySelectorAll('.tabs button').forEach(function (b) {
+    b.addEventListener('click', function () { switchTab(b.dataset.tab); });
+  });
+
+  document.getElementById('btn-copy-all').addEventListener('click', function () {
+    const entries = Object.entries(state.memos);
+    if (!entries.length) {
+      showToast('先に箱を押して「違和感メモ」を1つ追加してください');
+      return;
+    }
+    const body = entries.map(function (entry) {
+      const id = entry[0], list = entry[1];
+      const n = getNode(id);
+      return '### ' + (n ? n.name : id) + ' (' + ((n && n.paths.length ? n.paths : [id]).join(', ')) + ')\n' + list.map(function (m) { return '- ' + m; }).join('\n');
+    }).join('\n\n');
+    copyText(DATA.repo + ' のアプリ内地図を見ながら、以下の違和感をメモしました。コード実態と照らし合わせて、整理・リファクタリング案を出してください。\n\n' + body, '全メモをAI依頼用プロンプトとしてコピーしました');
+  });
+
+  window.addEventListener('resize', function () {
+    if (!state.manualLayout) {
+      const want = window.innerWidth <= 1080 ? 'vertical' : 'horizontal';
+      if (want !== state.layout) {
+        state.layout = want;
+        renderFloorplan();
+        return;
+      }
+    }
+    if (document.getElementById('tab-floor').classList.contains('active')) {
+      applyHighlightsAndLines(false);
+    }
+  });
+
+  renderDiffStrip();
+  renderAlerts();
+  renderAllFloor();
+  renderDataTab();
+  renderBloatTab();
+  renderRwMatrix();
+  renderBoundaryCards();
+  updateMemoCount();
+}());
+
+</script>
+</body>
+</html>
