@@ -1,0 +1,881 @@
+repo: mryk814/android-kit
+title: android-kit アプリ内の地図
+subtitle: 個人Androidアプリ群の共通3モジュール・署名プラグイン・kotoba正本同期・配布の見取り図
+default_branch: main
+
+nodes:
+  # ---- 1. 入口 (entry) ----
+  - id: consumer-apps
+    name: 利用側 Android アプリ群
+    zone: entry
+    cat: entry
+    icon: smartphone
+    paths: [settings.gradle.kts, build.gradle.kts, README.md]
+    summary: teqtek・irodori・yamabiko・nemorium・awai・tasuken が AAR とプラグインを参照
+    details: |
+      個人 Android アプリ群が共通足回りとして参照する入口。
+      手元開発では隣に置いた clone を includeBuild("../android-kit") で直接繋ぎ、
+      CI では GitHub Packages から固定版（androidKitVersion）を引く。
+      2026-12-13 時点で 5 アプリが導入済み（tasuken は #891 で保留中）。
+    badges:
+      - { text: 5アプリ利用中, tone: ok }
+      - { text: 版ずれ・未移行あり, tone: warn }
+    alert:
+      tone: warn
+      text: "各アプリの androidKitVersion が 0.1.0〜0.2.0 にばらつき、awai は既定 0.1.0-SNAPSHOT のまま・tasuken は未導入（#1）。リリース署名プラグインの採用アプリもまだ 0。"
+    refs:
+      issues: [1, 3]
+      files:
+        - README.md
+        - settings.gradle.kts
+        - build.gradle.kts
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: dev-cli
+    name: 手元開発・品質ゲート
+    zone: entry
+    cat: entry
+    icon: terminal
+    paths: [AGENTS.md, FAILURES.md, gradle.properties]
+    summary: PR 前の手元検証（configuration-cache＋lint）・kotoba 同期・v* タグ push の入口
+    details: |
+      公開リポジトリのため PR 向け CI は置かず、main へ入れる前の関門は手元の品質ゲートが担う。
+      `./gradlew --configuration-cache testDebugUnitTest assembleDebug lintDebug` と
+      `-p build-logic test` を通し、kotoba 変更時は `--no-configuration-cache` で正本照合を行う。
+    badges:
+      - { text: PR向けCIなし, tone: warn }
+      - { text: Config Cache既定, tone: ok }
+    refs:
+      files:
+        - AGENTS.md
+        - FAILURES.md
+        - gradle.properties
+    verified_at: 2026-12-15
+    confidence: code
+
+  # ---- 2. 関門と通信 (boundary) ----
+  - id: ci-gate
+    name: CI・公開・照合ワークフロー
+    zone: boundary
+    cat: boundary
+    icon: logo:github-actions
+    paths: [.github/workflows]
+    summary: 母艦 PC の self-hosted runner で動く CI・GitHub Packages 公開・毎朝 kotoba 照合
+    details: |
+      3 本の GitHub Actions（ci.yml / publish.yml / kotoba-upstream.yml）を母艦 PC の self-hosted runner（pwsh）で実行。
+      fork の PR コードを母艦 PC で走らせないよう pull_request トリガーは付けず、main push・v* タグ・定時・手動のみ。
+      publish.yml はテストと Android lint を先に通し、公開後に POM の到達性を Bearer 認証で確認する。
+    badges:
+      - { text: self-hosted, tone: meta }
+      - { text: 毎朝kotoba照合, tone: ok }
+    refs:
+      files:
+        - .github/workflows/ci.yml
+        - .github/workflows/publish.yml
+        - .github/workflows/kotoba-upstream.yml
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: build-logic
+    name: リリース署名 Gradle プラグイン
+    zone: boundary
+    cat: boundary
+    icon: shield-check
+    paths: [build-logic]
+    summary: 全アプリの release 署名を androidkit.signing.<app>.* 1 方式へ揃える Convention Plugin
+    details: |
+      プラグイン ID `com.mryk814.androidkit.release-signing`（AGP 公開 API のみ compileOnly 依存）。
+      値が不足していても debug・テスト・lint は通し、release 梱包タスク（package*Release / sign*ReleaseBundle）だけを
+      不足プロパティ名の一覧付き（値は伏せる）で止める。
+    badges:
+      - { text: 採用0アプリ, tone: warn }
+      - { text: 実装済み, tone: ok }
+    alert:
+      tone: warn
+      text: "プラグイン実装と docs/release-signing.md の移行手順は完了済みだが、利用側アプリへの移行がまだ 0 件（#1・#3）。"
+    file_notes:
+      build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt: "androidkit.signing.<app>.* の4プロパティ解決と不足時メッセージ生成"
+      build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt: "AGP finalizeDsl へ release 署名設定を適用し不足時のみ梱包タスクを停止"
+      build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt: "プロパティ解決・空白トリム・相対パス基準・他アプリ非干渉の単体テスト"
+    refs:
+      issues: [1, 3]
+      files:
+        - build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt
+        - build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt
+        - docs/release-signing.md
+      tests:
+        - build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt
+    verified_at: 2026-12-15
+    confidence: code
+
+  # ---- 3. アプリの仕事 (domain / worker) ----
+  - id: core-network
+    name: ":core-network（通信・疎通・鍵保護）"
+    zone: domain
+    cat: domain
+    icon: wifi
+    paths: [core-network]
+    summary: Tailscale HTTPS 検証・Keystore 暗号化・OkHttp 基盤・2段階疎通チェック
+    details: |
+      BaseUrlRule（Tailscale HTTPS 強制・debug のみ loopback 許可）、ServerConfig（extraHeaders 対応）、
+      TokenCipher（Android Keystore AES-GCM 256bit）、KitHttpClient（OkHttp 5.5.1・既定でリダイレクト非追従）、
+      NetworkError（6分類）、ConnectionChecker（/healthz → 認証の 2 段階疎通、他ホスト 302 転送は Unauthorized）を提供。
+    badges:
+      - { text: CF Access実戦待ち, tone: warn }
+    alert:
+      tone: warn
+      text: "本物の Cloudflare Access に対する ConnectionChecker の実戦確認（Connected / 302→Unauthorized）が awai#231 待ちで保留中（#3）。"
+    file_notes:
+      core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt: "/healthz→認証の2段階疎通チェッカー（別ホスト302転送をUnauthorized判定）"
+      core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt: "MockWebServer による2段階疎通・CF Access 302転送・タイムアウトの検証"
+      core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt: "Android Keystore（AES-GCM 256bit）による API トークンの暗号化・復号"
+      core-network/src/main/kotlin/com/mryk814/androidkit/network/NetworkError.kt: "Offline/Timeout/Unauthorized/ClientError/ServerError/Unknown の統一分類"
+      core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt: "Tailscale HTTPS 強制と debug 限定 loopback 許可の単体テスト"
+    refs:
+      issues: [3]
+      files:
+        - core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt
+        - core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt
+        - core-network/src/main/kotlin/com/mryk814/androidkit/network/KitHttpClient.kt
+        - core-network/src/main/kotlin/com/mryk814/androidkit/network/BaseUrlRule.kt
+      tests:
+        - core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt
+        - core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt
+        - core-network/src/test/kotlin/com/mryk814/androidkit/network/NetworkErrorTest.kt
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: core-sync
+    name: ":core-sync（Outbox・冪等性・再送）"
+    zone: domain
+    cat: domain
+    icon: refresh-cw
+    paths: [core-sync/src, core-sync/build.gradle.kts]
+    summary: UUIDv7・kotoba okuri 3分類の OutboxPolicy・WorkManager 再送スケジューラ
+    details: |
+      オフライン前提の書き込み送出基盤。UuidV7（RFC 9562 時刻順 UUID）、
+      OutboxPolicy（X-Idempotency-Key、kotoba/okuri/status.tsv 準拠の Retry / NeedsFix / Failed 3分類＋appVerdict 優先）、
+      OutboxWorkScheduler（WorkManager CONNECTED 制約・APPEND_OR_REPLACE・指数バックオフ）を提供。
+    badges:
+      - { text: okuri 3分類準拠, tone: ok }
+    file_notes:
+      core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt: "kotoba/okuri/status.tsv に従う送出結果の3分類と appVerdict 優先ルール"
+      core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt: "WorkManager による接続待ち・指数バックオフ付き Outbox 再送登録"
+      core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt: "okuri/status.tsv 全行と MANIFEST SHA-256 を OutboxPolicy.classify と照合"
+      core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt: "HTTP ステータス別・リダイレクト・409 競合の分類単体テスト"
+      core-sync/build.gradle.kts: "core-sync の Android ライブラリ定義・checkOkuriUpstream タスク・Maven 公開設定"
+    refs:
+      issues: [3]
+      files:
+        - core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt
+        - core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt
+        - core-sync/src/main/kotlin/com/mryk814/androidkit/sync/UuidV7.kt
+      tests:
+        - core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt
+        - core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt
+        - core-sync/src/test/kotlin/com/mryk814/androidkit/sync/UuidV7Test.kt
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: core-ui
+    name: ":core-ui（意匠テーマ・共通UI部品）"
+    zone: domain
+    cat: domain
+    icon: palette
+    paths: [core-ui/src/main/kotlin, core-ui/src/test, core-ui/build.gradle.kts]
+    summary: 「紙と墨と印」Compose テーマ・共通語彙定数・疎通診断・Outbox バナー
+    details: |
+      kotoba/ishou 準拠の IshouTheme / IshouColors / IshouPresets（昼＝Washi、夜＝Aizome、正本外＝Sumi）と
+      IshouLabels、および MaterialTheme.colorScheme ベースで暗室テーマでも破綻しない
+      OfflineStatusBanner・UnsentOutboxBanner・RetryableErrorCard・ConnectionDiagnosticsSection を提供。
+    badges:
+      - { text: バナー実機待ち, tone: warn }
+    alert:
+      tone: warn
+      text: "UnsentOutboxBanner の実アプリ画面での見た目・件数表示確認が未完了（#3）。IshouTheme.kt がリポジトリ最大のソースファイル（259行）。"
+    file_notes:
+      core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt: "紙と墨と印の配色トークン定義（Washi/Aizome/Sumi）と Compose テーマ本体"
+      core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt: "tokens.json の写しと IshouTheme.kt の色値・未マップ項目を照合するテスト"
+      core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt: "設定画面向けの2段階疎通診断セクションUI"
+      core-ui/build.gradle.kts: "core-ui 定義・kotoba 同期/照合タスク・preBuild の XML 鮮度検査・Maven 公開設定"
+      core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt: "OfflineStatusBanner と UnsentOutboxBanner（実アプリ検証待ち #3）"
+      core-ui/src/main/kotlin/com/mryk814/androidkit/ui/RetryableErrorCard.kt: "再試行ボタン付きの共通エラーカード（MaterialTheme 準拠）"
+    refs:
+      issues: [3]
+      files:
+        - core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt
+        - core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt
+        - core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt
+        - core-ui/src/main/kotlin/com/mryk814/androidkit/ui/RetryableErrorCard.kt
+      tests:
+        - core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt
+        - core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouThemeTest.kt
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: ishou-codegen
+    name: 意匠リソース生成・整合検査
+    zone: worker
+    cat: worker
+    icon: cog
+    paths: [buildSrc]
+    summary: buildSrc の型付き Gradle タスクで tokens.json から色 XML を生成し preBuild 前に照合
+    details: |
+      GenerateIshouResources / CheckIshouResources（buildSrc/src/main/kotlin/ishou/IshouResources.kt）。
+      かつて apply(from = ...) 台本プラグインで実装して Configuration Cache と K2 Android Lint を落とした反省（FAILURES.md）から、
+      実行時に Project へ触れない型付きタスクへ移行し、preBuild 前に古い XML を必ず落とす。
+    badges:
+      - { text: preBuild関門, tone: ok }
+      - { text: Config Cache対応, tone: ok }
+    file_notes:
+      buildSrc/src/main/kotlin/ishou/IshouResources.kt: "tokens.json から values*/ishou_colors.xml を生成・検証する型付き Gradle タスク"
+    refs:
+      issues: [3]
+      files:
+        - buildSrc/src/main/kotlin/ishou/IshouResources.kt
+        - core-ui/build.gradle.kts
+        - FAILURES.md
+    verified_at: 2026-12-15
+    confidence: code
+
+  # ---- 4. データの置き場 (store) ----
+  - id: kotoba-upstream
+    name: 正本 mryk814/kotoba（外部）
+    zone: store
+    cat: ext
+    icon: book-open
+    paths: [core-ui/ishou/upstream.properties]
+    summary: 意匠トークン（ishou/tokens.json）と送出分類表（okuri/status.tsv）の唯一の正本
+    details: |
+      private リポジトリ mryk814/kotoba の main ブランチ。
+      手元では gh 認証、GitHub Actions（kotoba-upstream.yml）ではリポジトリ secret の
+      KOTOBA_READ_TOKEN（Contents: Read-only）を使ってのみ参照できる。
+    badges:
+      - { text: private正本, tone: meta }
+    data_chips: [ishou/tokens.json正本, okuri/status.tsv正本]
+    refs:
+      issues: [3]
+      files:
+        - core-ui/ishou/upstream.properties
+        - .github/workflows/kotoba-upstream.yml
+    verified_at: 2026-12-15
+    confidence: inferred
+
+  - id: local-copies
+    name: リポジトリ内の正本写し
+    zone: store
+    cat: store
+    icon: folder-sync
+    paths: [core-ui/ishou, core-sync/okuri]
+    summary: kotoba から写した tokens.json と okuri/status.tsv・MANIFEST（手編集禁止）
+    details: |
+      CI は private な kotoba を直接読めないため、正本の写しをリポジトリ内に保持し、
+      単体テスト（IshouTokensSyncTest / OutboxPolicyTableTest）で Kotlin 実装との一致を検証する。
+      okuri は MANIFEST の SHA-256 で手編集による改変を検知する。
+    data_chips: [ishou/tokens.json, okuri/status.tsv, okuri/MANIFEST]
+    file_notes:
+      core-ui/ishou/tokens.json: "kotoba/ishou/tokens.json の写し（syncIshouTokens で更新・手編集禁止）"
+    refs:
+      files:
+        - core-ui/ishou/tokens.json
+        - core-sync/okuri/status.tsv
+        - core-sync/okuri/MANIFEST
+      tests:
+        - core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt
+        - core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: generated-res
+    name: 生成 Android 色リソース
+    zone: store
+    cat: store
+    icon: file-code
+    paths: [core-ui/src/main/res]
+    summary: tokens.json から自動生成して Git 管理する昼・夜の ishou_colors.xml
+    details: |
+      core-ui/src/main/res/values/ishou_colors.xml と values-night/ishou_colors.xml。
+      利用側アプリは XML（themes.xml・通知・時計・ウィジェット）から @color/ishou_* で直接参照し、
+      アプリ側へ色を手写ししない。手編集や生成忘れは checkIshouResources が preBuild 前に落とす。
+    data_chips: [values/ishou_colors.xml, values-night/ishou_colors.xml]
+    refs:
+      files:
+        - core-ui/src/main/res/values/ishou_colors.xml
+        - core-ui/src/main/res/values-night/ishou_colors.xml
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: github-packages
+    name: GitHub Packages（Maven）
+    zone: store
+    cat: ext
+    icon: logo:github
+    paths: [core-network/build.gradle.kts]
+    summary: core-network・core-sync・core-ui の AAR と release-signing プラグインの配布先
+    details: |
+      maven.pkg.github.com/mryk814/android-kit に 3 モジュールの release AAR（sourcesJar 付き）と
+      build-logic プラグイン＋マーカー POM を公開。publish.yml が公開直後に POM の取得可否を検証する。
+    data_chips: [core-network AAR, core-sync AAR, core-ui AAR, release-signing plugin]
+    refs:
+      files:
+        - .github/workflows/publish.yml
+        - core-network/build.gradle.kts
+        - core-sync/build.gradle.kts
+        - core-ui/build.gradle.kts
+        - build-logic/build.gradle.kts
+    verified_at: 2026-12-15
+    confidence: inferred
+
+  - id: android-keystore
+    name: 端末 Keystore・ローカル署名鍵
+    zone: store
+    cat: ext
+    icon: key-round
+    paths: [docs/release-signing.md]
+    summary: 実行時の Android Keystore（AES-GCM）とビルド時のローカル署名プロパティ（Git 管理外）
+    details: |
+      実行時は TokenCipher が端末 Android Keystore で API トークンを暗号化・復号し、
+      リリースビルド時は ReleaseSigningPlugin がローカルの ~/.gradle/gradle.properties または
+      ORG_GRADLE_PROJECT_androidkit.signing.* 環境変数から署名鍵設定を読む。秘密値は Git へ一切入れない。
+    data_chips: [APIトークン暗号鍵, リリース署名鍵設定]
+    refs:
+      files:
+        - core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt
+        - docs/release-signing.md
+    verified_at: 2026-12-15
+    confidence: inferred
+
+links:
+  # 利用側アプリの参照
+  - from: consumer-apps
+    to: core-network
+    intent: read
+    label: 通信・疎通部品を呼ぶ
+    note: teqtek・irodori・nemorium・awai が includeBuild または GitHub Packages 経由で利用
+    refs:
+      issues: [1]
+      files: [README.md]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - from: consumer-apps
+    to: core-sync
+    intent: read
+    label: Outbox・UUIDv7を使う
+    note: teqtek・irodori・yamabiko が利用（nemorium は #1177、tasuken は既存維持予定）
+    refs:
+      issues: [1]
+      files: [README.md]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - from: consumer-apps
+    to: core-ui
+    intent: read
+    label: テーマ・診断UIを使う
+    note: teqtek・yamabiko・nemorium が利用（UnsentOutboxBanner の実機確認は保留 #3）
+    refs:
+      issues: [1, 3]
+      files: [README.md]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - from: consumer-apps
+    to: generated-res
+    intent: read
+    label: "@color/ishou_*を引く"
+    note: core-ui 経由で XML・通知・時計・ウィジェットから昼夜の色リソースを参照
+    refs:
+      files: [README.md, core-ui/src/main/res/values/ishou_colors.xml]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - from: consumer-apps
+    to: github-packages
+    intent: read
+    label: CIで固定版AARを引く
+    note: 利用側アプリの CI が maven.pkg.github.com から androidKitVersion 指定で取得
+    refs:
+      issues: [1]
+      files: [README.md]
+    verified_at: 2026-12-15
+    confidence: inferred
+
+  - from: consumer-apps
+    to: build-logic
+    intent: missing
+    label: 署名プラグイン未移行(0アプリ)
+    note: com.mryk814.androidkit.release-signing は実装・手順済みだが利用側5アプリの移行がまだ 0 件
+    refs:
+      issues: [1, 3]
+      files:
+        - docs/release-signing.md
+        - build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt
+    verified_at: 2026-12-15
+    confidence: code
+
+  # 手元開発・CI・公開
+  - from: dev-cli
+    to: ci-gate
+    intent: ask
+    label: main push・v*タグで起動
+    note: 手元品質ゲート通過後に main へ push または v* タグ push で self-hosted runner を起動
+    refs:
+      files: [AGENTS.md, .github/workflows/ci.yml, .github/workflows/publish.yml]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - from: dev-cli
+    to: kotoba-upstream
+    intent: read
+    label: gh認証で正本と照合・同期
+    note: syncIshouTokens / checkIshouTokensUpstream / checkOkuriUpstream（--no-configuration-cache）
+    refs:
+      files: [AGENTS.md, core-ui/build.gradle.kts, core-sync/build.gradle.kts]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - from: dev-cli
+    to: local-copies
+    intent: write
+    label: 正本の写しを更新する
+    note: syncIshouTokens または kotoba-copy -set okuri で写し直し
+    refs:
+      files: [README.md, core-ui/build.gradle.kts]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - from: ci-gate
+    to: kotoba-upstream
+    intent: read
+    label: 毎朝6:17に正本差分を照合
+    note: kotoba-upstream.yml が KOTOBA_READ_TOKEN で tokens.json と okuri/status.tsv を比較
+    refs:
+      files: [.github/workflows/kotoba-upstream.yml]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - from: ci-gate
+    to: ishou-codegen
+    intent: ask
+    label: preBuild前にXML整合を検査
+    note: testDebugUnitTest / assembleDebug / lintDebug 実行時に checkIshouResources が自動実行
+    refs:
+      files: [.github/workflows/ci.yml, core-ui/build.gradle.kts]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - from: ci-gate
+    to: github-packages
+    intent: write
+    label: AARとプラグインを公開・検証
+    note: publish.yml が 3 モジュール＋build-logic を公開し、POM の 200 応答を確認
+    refs:
+      files: [.github/workflows/publish.yml]
+    verified_at: 2026-12-15
+    confidence: code
+
+  # 内部モジュールとデータ棚
+  - from: ishou-codegen
+    to: local-copies
+    intent: read
+    label: tokens.jsonの写しを読む
+    note: GenerateIshouResources / CheckIshouResources が core-ui/ishou/tokens.json を入力に取る
+    refs:
+      files: [buildSrc/src/main/kotlin/ishou/IshouResources.kt]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - from: ishou-codegen
+    to: generated-res
+    intent: write
+    label: 昼夜のishou_colors.xmlを生成
+    note: values/ と values-night/ の ishou_colors.xml を生成・差分検知
+    refs:
+      files: [buildSrc/src/main/kotlin/ishou/IshouResources.kt, core-ui/src/main/res/values/ishou_colors.xml]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - from: core-ui
+    to: local-copies
+    intent: read
+    label: tokens.jsonとKotlin値を照合
+    note: IshouTokensSyncTest が写しと IshouTheme.kt の色食い違いを検出
+    refs:
+      files: [core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - from: core-sync
+    to: local-copies
+    intent: read
+    label: okuri/status.tsv全行を照合
+    note: OutboxPolicyTableTest が status.tsv 全行と MANIFEST SHA-256 を検証
+    refs:
+      files: [core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - from: core-network
+    to: android-keystore
+    intent: write
+    label: APIトークンを暗号化・復号
+    note: TokenCipher が Android Keystore（AES-GCM 256bit）で端末内鍵を管理
+    refs:
+      files: [core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - from: build-logic
+    to: android-keystore
+    intent: read
+    label: ローカル署名プロパティを読む
+    note: ReleaseSigningPlugin が androidkit.signing.<app>.* から鍵パスとパスワードを読む
+    refs:
+      files: [build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt]
+    verified_at: 2026-12-15
+    confidence: code
+
+data_shelves:
+  - id: shelf-kotoba-tokens
+    node: kotoba-upstream
+    icon: palette
+    title: 意匠トークン正本（ishou/tokens.json）
+    kind: source
+    owner: mryk814/kotoba（正本リポジトリのみ更新）
+    owner_tone: ok
+    sample: "light/dark × color/iro の CSS 解決済み HEX（--color-paper, --color-ink 等）"
+    tables: [ishou/tokens.json]
+    origin:
+      - { by: kotoba-upstream, how: kotoba の tokens.css から export-tokens.cjs で生成 }
+    used_by:
+      - { by: dev-cli, how: syncIshouTokens / checkIshouTokensUpstream で写し同期・照合 }
+      - { by: ci-gate, how: kotoba-upstream.yml が毎朝 main と差分比較 }
+    lifecycle:
+      backup: GitHub private リポジトリ（mryk814/kotoba）でバージョン管理
+      rebuildable: false
+      retention: Git 履歴で永続保持
+    refs:
+      files: [core-ui/ishou/upstream.properties]
+    verified_at: 2026-12-15
+    confidence: inferred
+
+  - id: shelf-kotoba-okuri
+    node: kotoba-upstream
+    icon: table
+    title: 送出分類表正本（okuri/status.tsv）
+    kind: source
+    owner: mryk814/kotoba（正本リポジトリのみ更新）
+    owner_tone: ok
+    sample: "HTTP ステータス・アプリ印の有無 → retry / needs_fix / failed の分類行"
+    tables: [okuri/status.tsv]
+    origin:
+      - { by: kotoba-upstream, how: 全アプリ共通の送出失敗3分類規約として管理 }
+    used_by:
+      - { by: dev-cli, how: kotoba-copy -set okuri で core-sync/okuri へ写し直し }
+      - { by: ci-gate, how: kotoba-upstream.yml が毎朝 main と差分比較 }
+    lifecycle:
+      backup: GitHub private リポジトリ（mryk814/kotoba）でバージョン管理
+      rebuildable: false
+      retention: Git 履歴で永続保持
+    refs:
+      files: [core-sync/okuri/MANIFEST]
+    verified_at: 2026-12-15
+    confidence: inferred
+
+  - id: shelf-local-tokens
+    node: local-copies
+    icon: file-json
+    title: 意匠トークン写し（core-ui/ishou/tokens.json）
+    kind: derived
+    derived_from: [shelf-kotoba-tokens]
+    owner: syncIshouTokens タスクのみ更新（手編集禁止）
+    owner_tone: ok
+    sample: "light / dark 配色 JSON と upstream.properties 参照先"
+    tables: [core-ui/ishou/tokens.json, core-ui/ishou/upstream.properties]
+    origin:
+      - { by: dev-cli, how: "./gradlew --no-configuration-cache :core-ui:syncIshouTokens で正本から取得" }
+    used_by:
+      - { by: ishou-codegen, how: GenerateIshouResources / CheckIshouResources の入力 }
+      - { by: core-ui, how: IshouTokensSyncTest が IshouTheme.kt との一致を検証 }
+    lifecycle:
+      backup: android-kit Git リポジトリにコミット
+      rebuildable: true
+      retention: 正本更新ごとに上書き同期
+    refs:
+      files: [core-ui/ishou/tokens.json, core-ui/build.gradle.kts]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: shelf-local-okuri
+    node: local-copies
+    icon: file-spreadsheet
+    title: 送出分類表写し（core-sync/okuri）
+    kind: derived
+    derived_from: [shelf-kotoba-okuri]
+    owner: kotoba-copy のみ更新（MANIFEST SHA-256 で保護）
+    owner_tone: ok
+    sample: "status.tsv（29行）＋ MANIFEST（commit SHA と status.tsv の SHA-256）"
+    tables: [core-sync/okuri/status.tsv, core-sync/okuri/MANIFEST]
+    origin:
+      - { by: dev-cli, how: "kotoba の go run ./cmd/kotoba-copy -set okuri で複製" }
+    used_by:
+      - { by: core-sync, how: OutboxPolicyTableTest が全行で OutboxPolicy.classify を検証 }
+    lifecycle:
+      backup: android-kit Git リポジトリにコミット
+      rebuildable: true
+      retention: 正本更新ごとに上書き同期
+    refs:
+      files: [core-sync/okuri/status.tsv, core-sync/okuri/MANIFEST]
+      tests: [core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: shelf-ishou-xml
+    node: generated-res
+    icon: file-code
+    title: 生成 Android 色リソース（ishou_colors.xml）
+    kind: derived
+    derived_from: [shelf-local-tokens]
+    owner: GenerateIshouResources のみ更新（手編集禁止・preBuild 検査）
+    owner_tone: ok
+    sample: '<color name="ishou_paper">#...</color>（values/ 昼・values-night/ 夜）'
+    tables: [values/ishou_colors.xml, values-night/ishou_colors.xml]
+    origin:
+      - { by: ishou-codegen, how: "./gradlew :core-ui:generateIshouResources で tokens.json から生成" }
+    used_by:
+      - { by: consumer-apps, how: XML テーマ・通知・時計・ウィジェットから @color/ishou_* で参照 }
+      - { by: ci-gate, how: checkIshouResources が preBuild 前に鮮度を検証 }
+    lifecycle:
+      backup: android-kit Git リポジトリにコミット
+      rebuildable: true
+      retention: tokens.json 更新時に再生成して上書き
+    refs:
+      files:
+        - core-ui/src/main/res/values/ishou_colors.xml
+        - core-ui/src/main/res/values-night/ishou_colors.xml
+        - buildSrc/src/main/kotlin/ishou/IshouResources.kt
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: shelf-maven-artifacts
+    node: github-packages
+    icon: package
+    title: 公開 AAR・Gradle プラグイン成果物
+    kind: derived
+    derived_from: [shelf-ishou-xml, shelf-local-okuri]
+    owner: publish.yml（v* タグ／手動のみ書き込み可）
+    owner_tone: ok
+    sample: "com.mryk814.androidkit:{core-network,core-sync,core-ui,build-logic}:0.2.1"
+    tables: [core-network AAR, core-sync AAR, core-ui AAR, release-signing plugin POM]
+    origin:
+      - { by: ci-gate, how: publish.yml がテスト・lint 通過後に maven-publish で公開し POM 到達検証 }
+    used_by:
+      - { by: consumer-apps, how: 各アプリの CI が androidKitVersion 指定で依存解決 }
+    lifecycle:
+      backup: タグから再ビルド可能（同一版の再公開は不可）
+      rebuildable: true
+      retention: 公開済みバージョンは不変保持
+    refs:
+      files: [.github/workflows/publish.yml]
+    verified_at: 2026-12-15
+    confidence: inferred
+
+  - id: shelf-keystore-secrets
+    node: android-keystore
+    icon: key-round
+    title: 端末 Keystore 鍵・ローカル署名プロパティ
+    kind: canonical
+    owner: 本人の端末・手元 PC のみ（Git 管理外）
+    owner_tone: warn
+    sample: "Android Keystore alias（AES-GCM） / androidkit.signing.<app>.{storeFile,storePassword,keyAlias,keyPassword}"
+    tables: [AndroidKeyStore, gradle.properties / ORG_GRADLE_PROJECT_*]
+    origin:
+      - { by: core-network, how: TokenCipher がアプリ初回利用時に Android Keystore 鍵を生成 }
+      - { by: dev-cli, how: 本人がローカル gradle.properties または環境変数へ署名鍵情報を設定 }
+    used_by:
+      - { by: core-network, how: API トークンの暗号化・復号に使用 }
+      - { by: build-logic, how: ReleaseSigningPlugin が release APK/AAB 署名に使用 }
+    lifecycle:
+      backup: リリース署名鍵は本人管理（鍵が変わると上書きインストール不可で端末データ消失）
+      rebuildable: false
+      retention: 署名鍵はアプリ存続期間中ずっと同一鍵を維持
+    refs:
+      files: [docs/release-signing.md, core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt]
+    verified_at: 2026-12-15
+    confidence: inferred
+
+journeys:
+  - id: j-publish-release
+    icon: package-check
+    name: v* タグで共通ライブラリを公開しアプリ CI へ届ける
+    golden: true
+    summary: 手元品質ゲート → v* タグ push → self-hosted runner でテスト・lint・公開・POM 到達検証 → 利用側アプリ CI 取得
+    steps:
+      - node: dev-cli
+        title: 手元品質ゲートを通し v* タグを push
+        what: configuration-cache 付きで unitTest / assembleDebug / lintDebug と build-logic test を通す
+      - node: ci-gate
+        title: publish.yml がテスト・lint を再実行
+        what: 一部公開を防ぐため testDebugUnitTest・lintDebug・build-logic test を先に完走させる
+      - node: ishou-codegen
+        title: preBuild 前に色 XML の鮮度を検査
+        what: checkIshouResources が tokens.json と res/values*/ishou_colors.xml の一致を確認
+      - node: github-packages
+        title: AAR 3種と署名プラグインを公開・POM 検証
+        what: maven-publish 後に Bearer 認証で 5 本の POM が 200 で引けることを確認
+      - node: consumer-apps
+        title: 各アプリが androidKitVersion を更新して取得
+        what: 利用側アプリの CI が GitHub Packages から新版を解決
+    refs:
+      issues: [1]
+      files: [.github/workflows/publish.yml, AGENTS.md]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: j-sync-kotoba
+    icon: refresh-cw
+    name: kotoba の意匠・送出規約の変更を取り込む
+    golden: true
+    summary: 毎朝照合で差分検知 → 手元同期 → XML 再生成 → 単体テストで Kotlin 側を追随
+    steps:
+      - node: kotoba-upstream
+        title: 正本（kotoba main）の更新を検知
+        what: 毎朝 6:17 JST の kotoba-upstream.yml または手元 check タスクが差分を落とす
+      - node: local-copies
+        title: tokens.json / okuri の写しを更新
+        what: syncIshouTokens または kotoba-copy -set okuri で正本から写し直す
+      - node: ishou-codegen
+        title: Android 色リソース XML を再生成
+        what: generateIshouResources で昼夜の ishou_colors.xml を作り直す
+      - node: generated-res
+        title: 更新された XML を Git に反映
+        what: values/ と values-night/ の差分を確認してコミット
+      - node: core-ui
+        title: 単体テストで Kotlin 実装を正本に揃える
+        what: IshouTokensSyncTest / OutboxPolicyTableTest が示す食い違いを修正
+    refs:
+      issues: [3]
+      files: [README.md, .github/workflows/kotoba-upstream.yml, buildSrc/src/main/kotlin/ishou/IshouResources.kt]
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: j-outbox-offline-sync
+    icon: send
+    name: オフライン書き込みを Outbox 再送し疎通・失敗を診断する
+    golden: true
+    summary: UUIDv7 冪等キー付き再送 → 2段階疎通・3分類判定 → バナーと診断セクションで復旧
+    steps:
+      - node: consumer-apps
+        title: 端末 Outbox へ書き込みを積む
+        what: まず端末に保存し、UuidV7 で X-Idempotency-Key を採番する
+      - node: core-sync
+        title: WorkManager で再送し結果を 3 分類
+        what: OutboxWorkScheduler と OutboxPolicy が Retry / NeedsFix / Failed を判定（行は消さない）
+      - node: core-network
+        title: 2段階疎通チェックと暗号化トークンで通信
+        what: ConnectionChecker が /healthz → 認証を確認し、他ホスト 302 転送を Unauthorized 扱い
+        pain: "本物の Cloudflare Access での実戦検証が awai#231 待ちで保留中（#3）"
+        status: detour
+      - node: core-ui
+        title: 未送信バナーと診断セクションで本人へ通知
+        what: UnsentOutboxBanner と ConnectionDiagnosticsSection で件数・状態を表示し再送を促す
+        pain: "UnsentOutboxBanner の実アプリ画面での見た目・件数表示確認が未完了（#3）"
+        status: detour
+    refs:
+      issues: [3]
+      files:
+        - core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt
+        - core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt
+        - core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: j-release-signing-migration
+    icon: shield-check
+    name: 全アプリのリリース署名を 1 方式へ移行する
+    golden: false
+    summary: 各アプリ独自の鍵読み口を廃し、com.mryk814.androidkit.release-signing へ統一する移行経路
+    steps:
+      - node: consumer-apps
+        title: 利用側アプリへ署名プラグインを適用
+        what: settings.gradle.kts と app/build.gradle.kts に androidKitSigning { app = ... } を設定
+        pain: "5 アプリ（nemorium / awai / tasken / yamabiko / teqtek）すべて未移行（#1・#3）"
+        status: broken
+      - node: build-logic
+        title: 署名設定を解決し欠損時は release のみ停止
+        what: ReleaseSigningPlugin が debug/test/lint を通しつつ release 梱包時だけ欠損キーを報告
+      - node: android-keystore
+        title: ローカル署名鍵で署名し証明書 SHA-256 を照合
+        what: apksigner verify で移行前 APK と同一証明書であることを確認してから端末導入
+    refs:
+      issues: [1, 3]
+      files: [docs/release-signing.md, build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt]
+    verified_at: 2026-12-15
+    confidence: code
+
+boundaries:
+  - id: boundary-kotoba-ssot
+    icon: book-open
+    title: 正本（kotoba）→ 写し → 生成物の片方向境界
+    summary: 色と送出失敗3分類の正本は private な mryk814/kotoba に置き、android-kit 内の写しと XML は手編集禁止
+    items:
+      - "core-ui/ishou/tokens.json と core-sync/okuri/status.tsv は同期タスク・kotoba-copy 経由でのみ更新する"
+      - "res/values*/ishou_colors.xml は buildSrc の GenerateIshouResources が生成し、CheckIshouResources が preBuild 前に鮮度を強制する"
+      - "利用側アプリは色を自前へ手写しせず、:core-ui の IshouTheme または @color/ishou_* を直接参照する"
+    refs:
+      issues: [3]
+      files:
+        - README.md
+        - buildSrc/src/main/kotlin/ishou/IshouResources.kt
+        - .github/workflows/kotoba-upstream.yml
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: boundary-self-hosted-ci
+    icon: shield-alert
+    title: 公開リポジトリと母艦 PC self-hosted runner の境界
+    summary: fork PR の任意コードを母艦 PC で走らせないため pull_request トリガーを置かず、手元ゲート＋main/tag 実行に分ける
+    items:
+      - "ci.yml・publish.yml・kotoba-upstream.yml はいずれも pull_request トリガーを持たない"
+      - "main に入れる前の品質ゲート（configuration-cache 付き unitTest / assembleDebug / lintDebug / build-logic test）は手元で必ず通す"
+      - "publish.yml は concurrency.cancel-in-progress: false で直列実行し、テスト・lint 通過後にのみ公開する"
+    refs:
+      files:
+        - AGENTS.md
+        - .github/workflows/ci.yml
+        - .github/workflows/publish.yml
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: boundary-secrets-and-signing
+    icon: key-round
+    title: 秘密情報・署名鍵・トークンの隔離境界
+    summary: API トークン・リリース署名鍵・kotoba 読み取りトークンはコードやログへ出さず、用途別に隔離する
+    items:
+      - "API トークンは端末内 Android Keystore（AES-GCM 256bit）で暗号化し、ConnectionChecker は別ホストへの 302 転送を追わない（extraHeaders 漏洩防止）"
+      - "リリース署名値は ~/.gradle/gradle.properties または ORG_GRADLE_PROJECT_androidkit.signing.* からのみ読み、不足時も値自体は出力しない"
+      - "kotoba-upstream.yml は専用 secret KOTOBA_READ_TOKEN（Contents: Read-only）を使い、未設定時は黙って通さず失敗させる"
+    refs:
+      files:
+        - docs/release-signing.md
+        - core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt
+        - .github/workflows/kotoba-upstream.yml
+    verified_at: 2026-12-15
+    confidence: code
+
+  - id: boundary-config-cache
+    icon: layers
+    title: Configuration Cache・K2 Lint とビルド部品の境界
+    summary: 複合ビルド（includeBuild）と K2 Android Lint を壊さないため、ビルド部品は buildSrc の型付きタスクで書く
+    items:
+      - "モジュール配下に apply(from = ...) の台本プラグインを置かない（Configuration Cache 非互換および K2 Lint 内部エラーの再発防止）"
+      - "通常の検証と CI は --configuration-cache を有効にし、外部 gh コマンドを呼ぶ正本照合タスクのみ --no-configuration-cache で分離する"
+    refs:
+      files:
+        - FAILURES.md
+        - AGENTS.md
+        - buildSrc/src/main/kotlin/ishou/IshouResources.kt
+    verified_at: 2026-12-15
+    confidence: code

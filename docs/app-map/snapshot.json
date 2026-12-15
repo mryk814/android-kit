@@ -1,0 +1,901 @@
+{
+  "schema_version": 1,
+  "repo": "mryk814/android-kit",
+  "captured_at": "2026-12-15",
+  "commit": "16020dd",
+  "summary": {
+    "nodes": 13,
+    "active_nodes": 13,
+    "dead_nodes": 0,
+    "links": 18,
+    "bypass_links": 0,
+    "missing_links": 1,
+    "dead_links": 0,
+    "bypass_keys": [],
+    "missing_keys": [
+      "consumer-apps->build-logic:署名プラグイン未移行(0アプリ)"
+    ],
+    "stale_nodes": 0,
+    "inferred_items": 8,
+    "missing_refs": 0,
+    "golden_total": 3,
+    "golden_healthy": 2,
+    "golden_detour": 1,
+    "golden_broken": 0,
+    "baseline_hits": 0,
+    "baseline_rules": {},
+    "top_files": {
+      "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt": {
+        "lines": 259,
+        "funcs": 5
+      },
+      "core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt": {
+        "lines": 186,
+        "funcs": 14
+      },
+      "buildSrc/src/main/kotlin/ishou/IshouResources.kt": {
+        "lines": 148,
+        "funcs": 7
+      },
+      "core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt": {
+        "lines": 146,
+        "funcs": 9
+      },
+      "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt": {
+        "lines": 145,
+        "funcs": 1
+      },
+      "core-ui/build.gradle.kts": {
+        "lines": 144,
+        "funcs": 0
+      },
+      "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt": {
+        "lines": 120,
+        "funcs": 2
+      },
+      "core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt": {
+        "lines": 111,
+        "funcs": 4
+      },
+      "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt": {
+        "lines": 107,
+        "funcs": 4
+      },
+      "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt": {
+        "lines": 94,
+        "funcs": 7
+      },
+      "core-sync/build.gradle.kts": {
+        "lines": 91,
+        "funcs": 0
+      },
+      "build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt": {
+        "lines": 87,
+        "funcs": 5
+      },
+      "build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt": {
+        "lines": 81,
+        "funcs": 8
+      },
+      "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt": {
+        "lines": 73,
+        "funcs": 1
+      },
+      "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/RetryableErrorCard.kt": {
+        "lines": 72,
+        "funcs": 1
+      },
+      "core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt": {
+        "lines": 71,
+        "funcs": 4
+      },
+      "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt": {
+        "lines": 71,
+        "funcs": 7
+      },
+      "build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt": {
+        "lines": 70,
+        "funcs": 1
+      },
+      "core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt": {
+        "lines": 62,
+        "funcs": 7
+      },
+      "core-network/src/main/kotlin/com/mryk814/androidkit/network/NetworkError.kt": {
+        "lines": 59,
+        "funcs": 2
+      }
+    }
+  },
+  "nodes": {
+    "consumer-apps": {
+      "fileCount": 2,
+      "totalLines": 35,
+      "totalBytes": 861,
+      "totalFuncs": 0,
+      "lastModified": "2026-12-14",
+      "stale": false,
+      "missingPaths": [],
+      "maxFile": {
+        "path": "settings.gradle.kts",
+        "lines": 21,
+        "kb": 1,
+        "funcs": 0,
+        "samples": []
+      },
+      "topFiles": [
+        {
+          "path": "settings.gradle.kts",
+          "lines": 21,
+          "kb": 1,
+          "funcs": 0,
+          "samples": [],
+          "role": ""
+        },
+        {
+          "path": "build.gradle.kts",
+          "lines": 14,
+          "kb": 1,
+          "funcs": 0,
+          "samples": [],
+          "role": ""
+        }
+      ]
+    },
+    "dev-cli": {
+      "fileCount": 0,
+      "totalLines": 0,
+      "totalBytes": 0,
+      "totalFuncs": 0,
+      "lastModified": "2026-12-14",
+      "stale": false,
+      "missingPaths": [],
+      "maxFile": null,
+      "topFiles": []
+    },
+    "ci-gate": {
+      "fileCount": 0,
+      "totalLines": 0,
+      "totalBytes": 0,
+      "totalFuncs": 0,
+      "lastModified": "2026-12-14",
+      "stale": false,
+      "missingPaths": [],
+      "maxFile": null,
+      "topFiles": []
+    },
+    "build-logic": {
+      "fileCount": 5,
+      "totalLines": 305,
+      "totalBytes": 12113,
+      "totalFuncs": 14,
+      "lastModified": "2026-12-14",
+      "stale": false,
+      "missingPaths": [],
+      "maxFile": {
+        "path": "build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt",
+        "lines": 87,
+        "kb": 4,
+        "funcs": 5,
+        "samples": [
+          "propertyName",
+          "toString",
+          "resolve",
+          "missingMessage",
+          "isReleasePackagingTask"
+        ]
+      },
+      "topFiles": [
+        {
+          "path": "build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt",
+          "lines": 87,
+          "kb": 4,
+          "funcs": 5,
+          "samples": [
+            "propertyName",
+            "toString",
+            "resolve",
+            "missingMessage",
+            "isReleasePackagingTask"
+          ],
+          "role": "androidkit.signing.<app>.* の4プロパティ解決と不足時メッセージ生成"
+        },
+        {
+          "path": "build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt",
+          "lines": 81,
+          "kb": 3,
+          "funcs": 8,
+          "samples": [
+            "props",
+            "readsAllFourValuesForTheApp",
+            "listsOnlyMissingPropertyNamesAndTreatsBlankAsMissing",
+            "doesNotReadAnotherAppsValues",
+            "resolvesRelativeStoreFileFromRootProject"
+          ],
+          "role": "プロパティ解決・空白トリム・相対パス基準・他アプリ非干渉の単体テスト"
+        },
+        {
+          "path": "build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt",
+          "lines": 70,
+          "kb": 3,
+          "funcs": 1,
+          "samples": [
+            "apply"
+          ],
+          "role": "AGP finalizeDsl へ release 署名設定を適用し不足時のみ梱包タスクを停止"
+        },
+        {
+          "path": "build-logic/build.gradle.kts",
+          "lines": 48,
+          "kb": 1,
+          "funcs": 0,
+          "samples": [],
+          "role": ""
+        },
+        {
+          "path": "build-logic/settings.gradle.kts",
+          "lines": 19,
+          "kb": 1,
+          "funcs": 0,
+          "samples": [],
+          "role": ""
+        }
+      ]
+    },
+    "core-network": {
+      "fileCount": 10,
+      "totalLines": 689,
+      "totalBytes": 27150,
+      "totalFuncs": 36,
+      "lastModified": "2026-12-14",
+      "stale": false,
+      "missingPaths": [],
+      "maxFile": {
+        "path": "core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt",
+        "lines": 186,
+        "kb": 7,
+        "funcs": 14,
+        "samples": [
+          "start",
+          "stop",
+          "config",
+          "checker",
+          "ok"
+        ]
+      },
+      "topFiles": [
+        {
+          "path": "core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt",
+          "lines": 186,
+          "kb": 7,
+          "funcs": 14,
+          "samples": [
+            "start",
+            "stop",
+            "config",
+            "checker",
+            "ok"
+          ],
+          "role": "MockWebServer による2段階疎通・CF Access 302転送・タイムアウトの検証"
+        },
+        {
+          "path": "core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt",
+          "lines": 111,
+          "kb": 4,
+          "funcs": 4,
+          "samples": [
+            "check",
+            "toError",
+            "sameOrigin",
+            "applyExtraHeaders"
+          ],
+          "role": "/healthz→認証の2段階疎通チェッカー（別ホスト302転送をUnauthorized判定）"
+        },
+        {
+          "path": "core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt",
+          "lines": 71,
+          "kb": 3,
+          "funcs": 4,
+          "samples": [
+            "key",
+            "encrypt",
+            "decrypt",
+            "encodeBase64"
+          ],
+          "role": "Android Keystore（AES-GCM 256bit）による API トークンの暗号化・復号"
+        },
+        {
+          "path": "core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt",
+          "lines": 62,
+          "kb": 2,
+          "funcs": 7,
+          "samples": [
+            "rejectsBlankUrl",
+            "prependsHttpsAndStripsTrailingSlash",
+            "acceptsExplicitHttpsUrlWithPath",
+            "rejectsQueryOrFragment",
+            "rejectsCleartextHttpInRelease"
+          ],
+          "role": "Tailscale HTTPS 強制と debug 限定 loopback 許可の単体テスト"
+        },
+        {
+          "path": "core-network/src/main/kotlin/com/mryk814/androidkit/network/NetworkError.kt",
+          "lines": 59,
+          "kb": 2,
+          "funcs": 2,
+          "samples": [
+            "fromThrowable",
+            "fromHttpStatus"
+          ],
+          "role": "Offline/Timeout/Unauthorized/ClientError/ServerError/Unknown の統一分類"
+        }
+      ]
+    },
+    "core-sync": {
+      "fileCount": 7,
+      "totalLines": 501,
+      "totalBytes": 21590,
+      "totalFuncs": 24,
+      "lastModified": "2026-12-14",
+      "stale": false,
+      "missingPaths": [],
+      "maxFile": {
+        "path": "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt",
+        "lines": 107,
+        "kb": 4,
+        "funcs": 4,
+        "samples": [
+          "buildRequest",
+          "enqueue"
+        ]
+      },
+      "topFiles": [
+        {
+          "path": "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt",
+          "lines": 107,
+          "kb": 4,
+          "funcs": 4,
+          "samples": [
+            "buildRequest",
+            "enqueue"
+          ],
+          "role": "WorkManager による接続待ち・指数バックオフ付き Outbox 再送登録"
+        },
+        {
+          "path": "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt",
+          "lines": 94,
+          "kb": 4,
+          "funcs": 7,
+          "samples": [
+            "rows",
+            "statusesFor",
+            "matches",
+            "everyDefaultRowMatchesTheTable",
+            "ownMarkRowLetsTheAppAnswerWin"
+          ],
+          "role": "okuri/status.tsv 全行と MANIFEST SHA-256 を OutboxPolicy.classify と照合"
+        },
+        {
+          "path": "core-sync/build.gradle.kts",
+          "lines": 91,
+          "kb": 3,
+          "funcs": 0,
+          "samples": [],
+          "role": "core-sync の Android ライブラリ定義・checkOkuriUpstream タスク・Maven 公開設定"
+        },
+        {
+          "path": "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt",
+          "lines": 73,
+          "kb": 4,
+          "funcs": 1,
+          "samples": [
+            "classify"
+          ],
+          "role": "kotoba/okuri/status.tsv に従う送出結果の3分類と appVerdict 優先ルール"
+        },
+        {
+          "path": "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt",
+          "lines": 71,
+          "kb": 3,
+          "funcs": 7,
+          "samples": [
+            "retriesOnNetworkFailureAndTransientStatuses",
+            "deliversOn2xx",
+            "keepsForFixOnUnmarked401_403_404",
+            "keepsForFixOnRedirects",
+            "failsNonBlockingOnRefused4xxAndMarks409Conflict"
+          ],
+          "role": "HTTP ステータス別・リダイレクト・409 競合の分類単体テスト"
+        }
+      ]
+    },
+    "core-ui": {
+      "fileCount": 8,
+      "totalLines": 946,
+      "totalBytes": 34587,
+      "totalFuncs": 20,
+      "lastModified": "2026-12-14",
+      "stale": false,
+      "missingPaths": [],
+      "maxFile": {
+        "path": "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt",
+        "lines": 259,
+        "kb": 9,
+        "funcs": 5,
+        "samples": [
+          "withTool",
+          "toMaterialColorScheme",
+          "isDark",
+          "IshouTheme"
+        ]
+      },
+      "topFiles": [
+        {
+          "path": "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt",
+          "lines": 259,
+          "kb": 9,
+          "funcs": 5,
+          "samples": [
+            "withTool",
+            "toMaterialColorScheme",
+            "isDark",
+            "IshouTheme"
+          ],
+          "role": "紙と墨と印の配色トークン定義（Washi/Aizome/Sumi）と Compose テーマ本体"
+        },
+        {
+          "path": "core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt",
+          "lines": 146,
+          "kb": 6,
+          "funcs": 9,
+          "samples": [
+            "group",
+            "hex",
+            "byToken",
+            "assertFollows",
+            "hexString"
+          ],
+          "role": "tokens.json の写しと IshouTheme.kt の色値・未マップ項目を照合するテスト"
+        },
+        {
+          "path": "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt",
+          "lines": 145,
+          "kb": 5,
+          "funcs": 1,
+          "samples": [
+            "ConnectionDiagnosticsSection"
+          ],
+          "role": "設定画面向けの2段階疎通診断セクションUI"
+        },
+        {
+          "path": "core-ui/build.gradle.kts",
+          "lines": 144,
+          "kb": 5,
+          "funcs": 0,
+          "samples": [],
+          "role": "core-ui 定義・kotoba 同期/照合タスク・preBuild の XML 鮮度検査・Maven 公開設定"
+        },
+        {
+          "path": "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt",
+          "lines": 120,
+          "kb": 4,
+          "funcs": 2,
+          "samples": [
+            "OfflineStatusBanner",
+            "UnsentOutboxBanner"
+          ],
+          "role": "OfflineStatusBanner と UnsentOutboxBanner（実アプリ検証待ち #3）"
+        }
+      ]
+    },
+    "ishou-codegen": {
+      "fileCount": 3,
+      "totalLines": 163,
+      "totalBytes": 7644,
+      "totalFuncs": 7,
+      "lastModified": "2026-12-13",
+      "stale": false,
+      "missingPaths": [],
+      "maxFile": {
+        "path": "buildSrc/src/main/kotlin/ishou/IshouResources.kt",
+        "lines": 148,
+        "kb": 7,
+        "funcs": 7,
+        "samples": [
+          "androidHex",
+          "resName",
+          "render",
+          "colors",
+          "xml"
+        ]
+      },
+      "topFiles": [
+        {
+          "path": "buildSrc/src/main/kotlin/ishou/IshouResources.kt",
+          "lines": 148,
+          "kb": 7,
+          "funcs": 7,
+          "samples": [
+            "androidHex",
+            "resName",
+            "render",
+            "colors",
+            "xml"
+          ],
+          "role": "tokens.json から values*/ishou_colors.xml を生成・検証する型付き Gradle タスク"
+        },
+        {
+          "path": "buildSrc/settings.gradle.kts",
+          "lines": 11,
+          "kb": 1,
+          "funcs": 0,
+          "samples": [],
+          "role": ""
+        },
+        {
+          "path": "buildSrc/build.gradle.kts",
+          "lines": 4,
+          "kb": 1,
+          "funcs": 0,
+          "samples": [],
+          "role": ""
+        }
+      ]
+    },
+    "kotoba-upstream": {
+      "fileCount": 0,
+      "totalLines": 0,
+      "totalBytes": 0,
+      "totalFuncs": 0,
+      "lastModified": "2026-12-10",
+      "stale": false,
+      "missingPaths": [],
+      "maxFile": null,
+      "topFiles": []
+    },
+    "local-copies": {
+      "fileCount": 0,
+      "totalLines": 0,
+      "totalBytes": 0,
+      "totalFuncs": 0,
+      "lastModified": "2026-12-13",
+      "stale": false,
+      "missingPaths": [],
+      "maxFile": null,
+      "topFiles": []
+    },
+    "generated-res": {
+      "fileCount": 0,
+      "totalLines": 0,
+      "totalBytes": 0,
+      "totalFuncs": 0,
+      "lastModified": "2026-12-13",
+      "stale": false,
+      "missingPaths": [],
+      "maxFile": null,
+      "topFiles": []
+    },
+    "github-packages": {
+      "fileCount": 1,
+      "totalLines": 57,
+      "totalBytes": 1361,
+      "totalFuncs": 0,
+      "lastModified": "2026-12-14",
+      "stale": false,
+      "missingPaths": [],
+      "maxFile": {
+        "path": "core-network/build.gradle.kts",
+        "lines": 57,
+        "kb": 1,
+        "funcs": 0,
+        "samples": []
+      },
+      "topFiles": [
+        {
+          "path": "core-network/build.gradle.kts",
+          "lines": 57,
+          "kb": 1,
+          "funcs": 0,
+          "samples": [],
+          "role": ""
+        }
+      ]
+    },
+    "android-keystore": {
+      "fileCount": 0,
+      "totalLines": 0,
+      "totalBytes": 0,
+      "totalFuncs": 0,
+      "lastModified": "2026-12-10",
+      "stale": false,
+      "missingPaths": [],
+      "maxFile": null,
+      "topFiles": []
+    }
+  },
+  "big_files": [
+    {
+      "nodeId": "core-ui",
+      "zone": "domain",
+      "path": "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt",
+      "lines": 259,
+      "kb": 9,
+      "funcs": 5,
+      "samples": [
+        "withTool",
+        "toMaterialColorScheme",
+        "isDark",
+        "IshouTheme"
+      ],
+      "role": "紙と墨と印の配色トークン定義（Washi/Aizome/Sumi）と Compose テーマ本体"
+    },
+    {
+      "nodeId": "core-network",
+      "zone": "domain",
+      "path": "core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt",
+      "lines": 186,
+      "kb": 7,
+      "funcs": 14,
+      "samples": [
+        "start",
+        "stop",
+        "config",
+        "checker",
+        "ok"
+      ],
+      "role": "MockWebServer による2段階疎通・CF Access 302転送・タイムアウトの検証"
+    },
+    {
+      "nodeId": "ishou-codegen",
+      "zone": "worker",
+      "path": "buildSrc/src/main/kotlin/ishou/IshouResources.kt",
+      "lines": 148,
+      "kb": 7,
+      "funcs": 7,
+      "samples": [
+        "androidHex",
+        "resName",
+        "render",
+        "colors",
+        "xml"
+      ],
+      "role": "tokens.json から values*/ishou_colors.xml を生成・検証する型付き Gradle タスク"
+    },
+    {
+      "nodeId": "core-ui",
+      "zone": "domain",
+      "path": "core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt",
+      "lines": 146,
+      "kb": 6,
+      "funcs": 9,
+      "samples": [
+        "group",
+        "hex",
+        "byToken",
+        "assertFollows",
+        "hexString"
+      ],
+      "role": "tokens.json の写しと IshouTheme.kt の色値・未マップ項目を照合するテスト"
+    },
+    {
+      "nodeId": "core-ui",
+      "zone": "domain",
+      "path": "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt",
+      "lines": 145,
+      "kb": 5,
+      "funcs": 1,
+      "samples": [
+        "ConnectionDiagnosticsSection"
+      ],
+      "role": "設定画面向けの2段階疎通診断セクションUI"
+    },
+    {
+      "nodeId": "core-ui",
+      "zone": "domain",
+      "path": "core-ui/build.gradle.kts",
+      "lines": 144,
+      "kb": 5,
+      "funcs": 0,
+      "samples": [],
+      "role": "core-ui 定義・kotoba 同期/照合タスク・preBuild の XML 鮮度検査・Maven 公開設定"
+    },
+    {
+      "nodeId": "core-ui",
+      "zone": "domain",
+      "path": "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt",
+      "lines": 120,
+      "kb": 4,
+      "funcs": 2,
+      "samples": [
+        "OfflineStatusBanner",
+        "UnsentOutboxBanner"
+      ],
+      "role": "OfflineStatusBanner と UnsentOutboxBanner（実アプリ検証待ち #3）"
+    },
+    {
+      "nodeId": "core-network",
+      "zone": "domain",
+      "path": "core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt",
+      "lines": 111,
+      "kb": 4,
+      "funcs": 4,
+      "samples": [
+        "check",
+        "toError",
+        "sameOrigin",
+        "applyExtraHeaders"
+      ],
+      "role": "/healthz→認証の2段階疎通チェッカー（別ホスト302転送をUnauthorized判定）"
+    },
+    {
+      "nodeId": "core-sync",
+      "zone": "domain",
+      "path": "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt",
+      "lines": 107,
+      "kb": 4,
+      "funcs": 4,
+      "samples": [
+        "buildRequest",
+        "enqueue"
+      ],
+      "role": "WorkManager による接続待ち・指数バックオフ付き Outbox 再送登録"
+    },
+    {
+      "nodeId": "core-sync",
+      "zone": "domain",
+      "path": "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt",
+      "lines": 94,
+      "kb": 4,
+      "funcs": 7,
+      "samples": [
+        "rows",
+        "statusesFor",
+        "matches",
+        "everyDefaultRowMatchesTheTable",
+        "ownMarkRowLetsTheAppAnswerWin"
+      ],
+      "role": "okuri/status.tsv 全行と MANIFEST SHA-256 を OutboxPolicy.classify と照合"
+    },
+    {
+      "nodeId": "core-sync",
+      "zone": "domain",
+      "path": "core-sync/build.gradle.kts",
+      "lines": 91,
+      "kb": 3,
+      "funcs": 0,
+      "samples": [],
+      "role": "core-sync の Android ライブラリ定義・checkOkuriUpstream タスク・Maven 公開設定"
+    },
+    {
+      "nodeId": "build-logic",
+      "zone": "boundary",
+      "path": "build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt",
+      "lines": 87,
+      "kb": 4,
+      "funcs": 5,
+      "samples": [
+        "propertyName",
+        "toString",
+        "resolve",
+        "missingMessage",
+        "isReleasePackagingTask"
+      ],
+      "role": "androidkit.signing.<app>.* の4プロパティ解決と不足時メッセージ生成"
+    },
+    {
+      "nodeId": "build-logic",
+      "zone": "boundary",
+      "path": "build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt",
+      "lines": 81,
+      "kb": 3,
+      "funcs": 8,
+      "samples": [
+        "props",
+        "readsAllFourValuesForTheApp",
+        "listsOnlyMissingPropertyNamesAndTreatsBlankAsMissing",
+        "doesNotReadAnotherAppsValues",
+        "resolvesRelativeStoreFileFromRootProject"
+      ],
+      "role": "プロパティ解決・空白トリム・相対パス基準・他アプリ非干渉の単体テスト"
+    },
+    {
+      "nodeId": "core-sync",
+      "zone": "domain",
+      "path": "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt",
+      "lines": 73,
+      "kb": 4,
+      "funcs": 1,
+      "samples": [
+        "classify"
+      ],
+      "role": "kotoba/okuri/status.tsv に従う送出結果の3分類と appVerdict 優先ルール"
+    },
+    {
+      "nodeId": "core-ui",
+      "zone": "domain",
+      "path": "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/RetryableErrorCard.kt",
+      "lines": 72,
+      "kb": 2,
+      "funcs": 1,
+      "samples": [
+        "RetryableErrorCard"
+      ],
+      "role": "再試行ボタン付きの共通エラーカード（MaterialTheme 準拠）"
+    },
+    {
+      "nodeId": "core-network",
+      "zone": "domain",
+      "path": "core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt",
+      "lines": 71,
+      "kb": 3,
+      "funcs": 4,
+      "samples": [
+        "key",
+        "encrypt",
+        "decrypt",
+        "encodeBase64"
+      ],
+      "role": "Android Keystore（AES-GCM 256bit）による API トークンの暗号化・復号"
+    },
+    {
+      "nodeId": "core-sync",
+      "zone": "domain",
+      "path": "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt",
+      "lines": 71,
+      "kb": 3,
+      "funcs": 7,
+      "samples": [
+        "retriesOnNetworkFailureAndTransientStatuses",
+        "deliversOn2xx",
+        "keepsForFixOnUnmarked401_403_404",
+        "keepsForFixOnRedirects",
+        "failsNonBlockingOnRefused4xxAndMarks409Conflict"
+      ],
+      "role": "HTTP ステータス別・リダイレクト・409 競合の分類単体テスト"
+    },
+    {
+      "nodeId": "build-logic",
+      "zone": "boundary",
+      "path": "build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt",
+      "lines": 70,
+      "kb": 3,
+      "funcs": 1,
+      "samples": [
+        "apply"
+      ],
+      "role": "AGP finalizeDsl へ release 署名設定を適用し不足時のみ梱包タスクを停止"
+    },
+    {
+      "nodeId": "core-network",
+      "zone": "domain",
+      "path": "core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt",
+      "lines": 62,
+      "kb": 2,
+      "funcs": 7,
+      "samples": [
+        "rejectsBlankUrl",
+        "prependsHttpsAndStripsTrailingSlash",
+        "acceptsExplicitHttpsUrlWithPath",
+        "rejectsQueryOrFragment",
+        "rejectsCleartextHttpInRelease"
+      ],
+      "role": "Tailscale HTTPS 強制と debug 限定 loopback 許可の単体テスト"
+    },
+    {
+      "nodeId": "core-network",
+      "zone": "domain",
+      "path": "core-network/src/main/kotlin/com/mryk814/androidkit/network/NetworkError.kt",
+      "lines": 59,
+      "kb": 2,
+      "funcs": 2,
+      "samples": [
+        "fromThrowable",
+        "fromHttpStatus"
+      ],
+      "role": "Offline/Timeout/Unauthorized/ClientError/ServerError/Unknown の統一分類"
+    }
+  ],
+  "baseline": null,
+  "missing_refs": [],
+  "previous": null
+}
