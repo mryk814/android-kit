@@ -23,7 +23,7 @@ class ReleaseSigningPluginTestKitTest {
 
     @After
     fun deleteTestProjects() {
-        createdProjects.forEach { it.deleteRecursively() }
+        createdProjects.forEach(::deleteWithRetries)
         createdProjects.clear()
     }
 
@@ -230,5 +230,14 @@ class ReleaseSigningPluginTestKitTest {
         val path = properties.getProperty("implementation-classpath")
             ?: error("implementation-classpath is missing from plugin-under-test-metadata.properties")
         return path.split(File.pathSeparator).map(::File)
+    }
+
+    private fun deleteWithRetries(dir: File) {
+        repeat(20) {
+            if (!dir.exists()) return
+            dir.walkBottomUp().forEach { if (it.isFile) it.setWritable(true) }
+            if (dir.deleteRecursively()) return
+            Thread.sleep(250)
+        }
     }
 }
