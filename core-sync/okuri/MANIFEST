@@ -1,4 +1,4 @@
-# kotoba の送れなかった理由の分け方の表の写し。ここで直さず、kotoba の okuri/ で直してから kotoba-copy -set okuri で写し直す
+# kotoba の送れなかった理由の分け方の表の写し。ここで直さず、kotoba の okuri/ で直してから ./gradlew --no-configuration-cache :syncKotoba で写し直す
 set	okuri
-commit	0e4bec1a5bba6f7fa69b792ed457c4064d6b8b0b
+commit	07674f982f7d9720f02a57da1a4b0f6d4737742a
 file	status.tsv	b73341b8a81c8104c7cc1515084c2234a3f508eea563b23a907619d4662281f1

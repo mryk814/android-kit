@@ -83,7 +83,7 @@ class OutboxPolicyTableTest {
 
     @Test
     fun copyIsNotHandEdited() {
-        // kotoba-copy が書いた MANIFEST の sha256 と写しが合うか。写しは手で直さず、kotoba で直して写し直す。
+        // syncKotoba（syncOkuri）が書いた MANIFEST の sha256 と写しが合うか。写しは手で直さず、kotoba で直して写し直す。
         val manifest = File(dir, "MANIFEST").readLines()
         val recorded = manifest.map { it.split("\t") }.single { it[0] == "file" && it[1] == "status.tsv" }[2]
         val actual = MessageDigest.getInstance("SHA-256").digest(File(dir, "status.tsv").readBytes())

@@ -54,15 +54,15 @@ val ishouUpstreamTokens: Provider<String> = providers.fileContents(ishouDir.file
 
 tasks.register("checkIshouTokensUpstream") {
     group = "ishou"
-    description = "kotoba の正本と写し（ishou/tokens.json）が同じかを確かめる。gh の認証が要る。"
+    description = "kotoba の正本と写し（ishou/tokens.json）が同じかを確かめる。gh の認証が要る。:checkKotobaUpstream が呼ぶ。"
     val local = ishouLocalTokens
     val upstream = ishouUpstreamTokens
     doLast {
         val mine = local.asFile.readText().replace("\r\n", "\n")
         if (mine != upstream.get().replace("\r\n", "\n")) {
             throw GradleException(
-                "kotoba の tokens.json が写しと違う。`./gradlew --no-configuration-cache :core-ui:syncIshouTokens` で写し、" +
-                    "`./gradlew :core-ui:testDebugUnitTest` が示す食い違いを Kotlin 側で直す。",
+                "kotoba の tokens.json が写しと違う。`./gradlew --no-configuration-cache :syncKotoba` で写し、" +
+                    "`./gradlew --configuration-cache testDebugUnitTest` が示す食い違いを Kotlin 側で直す。",
             )
         }
         logger.lifecycle("写しは正本と同じ。")
@@ -92,11 +92,11 @@ tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(checkIshouRes
 
 tasks.register("syncIshouTokens") {
     group = "ishou"
-    description = "kotoba の正本から ishou/tokens.json を写し直す。gh の認証が要る。"
+    description = "kotoba の正本から ishou/tokens.json を写し直す。gh の認証が要る。:syncKotoba が呼ぶ。"
     val local = ishouLocalTokens
     val upstream = ishouUpstreamTokens
     doLast {
         local.asFile.writeText(upstream.get().replace("\r\n", "\n"))
-        logger.lifecycle("写し直した。`git diff core-ui/ishou` で差を見て、testDebugUnitTest を通す。")
+        logger.lifecycle("tokens.json を写し直した。`git diff core-ui/ishou` で差を見て、testDebugUnitTest を通す。")
     }
 }

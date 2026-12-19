@@ -60,5 +60,23 @@ subprojects {
                 }
             }
         }
+        // :syncKotoba が両方の写しを更新してから色のリソースを作り直す。
+        tasks.matching { it.name == "generateIshouResources" }.configureEach {
+            mustRunAfter(":core-ui:syncIshouTokens", ":core-sync:syncOkuri")
+        }
     }
+}
+
+// kotoba の正本（tokens.json と okuri/status.tsv）の写し直しと照合は、ここに1つずつまとめる。
+// gh の認証が要るので、どちらも --no-configuration-cache で実行する。
+tasks.register("syncKotoba") {
+    group = "kotoba"
+    description = "kotoba main から tokens.json と okuri/status.tsv を写し直し、色のリソースも作り直す。gh の認証が要る。"
+    dependsOn(":core-ui:syncIshouTokens", ":core-sync:syncOkuri", ":core-ui:generateIshouResources")
+}
+
+tasks.register("checkKotobaUpstream") {
+    group = "kotoba"
+    description = "kotoba main と tokens.json・okuri/status.tsv の写しが同じかを確かめる。gh の認証が要る。"
+    dependsOn(":core-ui:checkIshouTokensUpstream", ":core-sync:checkOkuriUpstream")
 }

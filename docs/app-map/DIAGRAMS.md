@@ -88,16 +88,16 @@ flowchart LR
     u_n_build_logic["リリース署名 Gradle プラグイン"]
   end
   o_n_kotoba_upstream -->|"kotoba の tokens.css から …"| s_shelf_kotoba_tokens
-  s_shelf_kotoba_tokens -->|"syncIshouTokens / check…"| u_n_dev_cli
+  s_shelf_kotoba_tokens -->|"syncKotoba / checkKotob…"| u_n_dev_cli
   s_shelf_kotoba_tokens -->|"kotoba-upstream.yml が毎朝…"| u_n_ci_gate
   o_n_kotoba_upstream -->|"全アプリ共通の送出失敗3分類規約として管理"| s_shelf_kotoba_okuri
-  s_shelf_kotoba_okuri -->|"kotoba-copy -set okuri …"| u_n_dev_cli
+  s_shelf_kotoba_okuri -->|"syncKotoba（syncOkuri）で …"| u_n_dev_cli
   s_shelf_kotoba_okuri -->|"kotoba-upstream.yml が毎朝…"| u_n_ci_gate
   o_n_dev_cli -->|"./gradlew --no-configur…"| s_shelf_local_tokens
   s_shelf_kotoba_tokens -.->|"派生"| s_shelf_local_tokens
   s_shelf_local_tokens -->|"GenerateIshouResources …"| u_n_ishou_codegen
   s_shelf_local_tokens -->|"IshouTokensSyncTest が I…"| u_n_core_ui
-  o_n_dev_cli -->|"kotoba の go run ./cmd/k…"| s_shelf_local_okuri
+  o_n_dev_cli -->|"./gradlew --no-configur…"| s_shelf_local_okuri
   s_shelf_kotoba_okuri -.->|"派生"| s_shelf_local_okuri
   s_shelf_local_okuri -->|"OutboxPolicyTableTest が…"| u_n_core_sync
   o_n_ishou_codegen -->|"./gradlew :core-ui:gene…"| s_shelf_ishou_xml
