@@ -2,6 +2,14 @@
 
 android-kit で試してうまくいかなかったこと。新しいものを上に足す。
 
+## 2026-12-19 TestKit の一時プロジェクトを JUnit の TemporaryFolder に置くと AAPT が stableIds.txt を開けず落ちた
+
+- やろうとしたこと：#20 で Gradle TestKit の結合試験を足し、JUnit の `TemporaryFolder`（`%TEMP%\junit...`）の下に最小の Android アプリを作って debug のリソース処理を実行した。
+- 起きたこと：`./gradlew -p build-logic test` の試験内で `:app:processDebugResources` が `ERROR: AAPT: ...\junit...\release-signing\app\build\intermediates\stable_resource_ids_file\debug\processDebugResources\stableIds.txt: error: failed to open: データが無効です。 (13).` で失敗した。同じ内容のプロジェクトを pwsh で `%TEMP%` に作って `./gradlew` で直接流すと通る。
+- 原因：不明。JUnit の `TemporaryFolder` 配下のときだけ再現した。
+- 直したこと：試験プロジェクトを `build-logic/build/testkit-projects` の下に作り、試験後に消すようにした。
+- 再発の防ぎ：TestKit の試験のコメントに理由を残した。同じ症状が出たらまずプロジェクトの置き場を確かめる。
+
 ## 2026-12-13 色のリソースの確認タスクが、アプリの複合ビルドを BUILD FAILED にし、lint も落とした
 
 - やろうとしたこと：#11（d53f7b4）で、kotoba の tokens.json の写しから色のリソースを作る生成器と確認（`generateIshouResources`・`checkIshouResources`）を、`core-ui/ishou/ishou-resources.gradle.kts` の台本プラグインとして `apply(from = ...)` し、確認を `preBuild` の前に繋いだ。

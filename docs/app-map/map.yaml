@@ -102,6 +102,7 @@ nodes:
       build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt: "androidkit.signing.<app>.* の4プロパティ解決と不足時メッセージ生成"
       build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt: "AGP finalizeDsl へ release 署名設定を適用し不足時のみ梱包タスクを停止"
       build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt: "プロパティ解決・空白トリム・相対パス基準・他アプリ非干渉の単体テスト"
+      build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPluginTestKitTest.kt: "Gradle TestKit で最小の Android アプリに適用し、署名設定と欠損・空白時の release 成果物タスクのみの失敗を検証"
     refs:
       issues: [1, 3]
       files:
@@ -110,6 +111,7 @@ nodes:
         - docs/release-signing.md
       tests:
         - build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt
+        - build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPluginTestKitTest.kt
     verified_at: 2026-12-15
     confidence: code
 

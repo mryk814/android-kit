@@ -52,7 +52,7 @@
 | 箱 | 要約 | 実測（ファイル / 行 / 最大 / 更新日 / 変更頻度） | 鮮度・確からしさ | 根拠 |
 |---|---|---|---|---|
 | CI・公開・照合ワークフロー | 母艦 PC の self-hosted runner で動く CI・GitHub Packages 公開・毎朝 kotoba 照合 | 更新 2026-12-14 / 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-20) | `ci.yml` (73行 / 更新 2026-12-13 / 変更 4回), `publish.yml` (103行 / 更新 2026-12-14 / 変更 6回), `kotoba-upstream.yml` (45行 / 更新 2026-12-14 / 変更 2回) |
-| リリース署名 Gradle プラグイン | 全アプリの release 署名を androidkit.signing.&lt;app&gt;.\* 1 方式へ揃える Convention Plugin | 5 files / 305行 / 最大 87行 / 更新 2026-12-14 / 変更 2回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `ReleaseSigningPlugin.kt` (70行 / 更新 2026-12-10 / 変更 1回), `ReleaseSigning.kt` (87行 / 更新 2026-12-10 / 変更 1回), `release-signing.md` (74行 / 更新 2026-12-10 / 変更 2回), `ReleaseSigningTest.kt` (81行 / 更新 2026-12-10 / 変更 1回) |
+| リリース署名 Gradle プラグイン | 全アプリの release 署名を androidkit.signing.&lt;app&gt;.\* 1 方式へ揃える Convention Plugin | 5 files / 305行 / 最大 87行 / 更新 2026-12-14 / 変更 2回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `ReleaseSigningPlugin.kt` (70行 / 更新 2026-12-10 / 変更 1回), `ReleaseSigning.kt` (87行 / 更新 2026-12-10 / 変更 1回), `release-signing.md` (74行 / 更新 2026-12-10 / 変更 2回), `ReleaseSigningTest.kt` (81行 / 更新 2026-12-10 / 変更 1回), `ReleaseSigningPluginTestKitTest.kt` |
 
 ### アプリケーション層＋ドメイン層
 
