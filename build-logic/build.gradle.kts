@@ -25,6 +25,7 @@ dependencies {
     compileOnly("com.android.tools.build:gradle-api:9.3.1")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation(gradleTestKit())
 }
 
 gradlePlugin {
