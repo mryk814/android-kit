@@ -46,9 +46,9 @@ jobs:
       # setup-android と setup-gradle は使わない: PC の Android SDK（ランナーの起動台本が ANDROID_HOME を渡す）と
       # ~/.gradle をそのまま使う。両者は PC の SDK へ書き込んだり ~/.gradle を片付けたりするため。
       - name: Unit tests and debug build
-        run: ./gradlew.bat --no-daemon --configuration-cache testDebugUnitTest assembleDebug lintDebug
+        run: ./gradlew.bat --configuration-cache testDebugUnitTest assembleDebug lintDebug
       - name: Build-logic plugin tests
-        run: ./gradlew.bat --no-daemon --configuration-cache -p build-logic test
+        run: ./gradlew.bat --configuration-cache -p build-logic test
 
   fork-pr-notice:
     if: >-
