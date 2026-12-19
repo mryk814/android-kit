@@ -22,7 +22,8 @@ kotlin {
 
 dependencies {
     // AGP 本体ではなく公開 API だけに依存する。AGP の版は利用側アプリが決める。
-    compileOnly("com.android.tools.build:gradle-api:9.3.1")
+    // ルート build.gradle.kts の com.android.library と同じ版に揃える。
+    compileOnly("com.android.tools.build:gradle-api:9.5.3")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation(gradleTestKit())

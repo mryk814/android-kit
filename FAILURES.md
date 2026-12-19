@@ -2,6 +2,17 @@
 
 android-kit で試してうまくいかなかったこと。新しいものを上に足す。
 
+## 2026-12-20 共通 Gradle 設定を buildSrc の Convention Plugin にすると AGP とクラスローダが衝突した
+
+- やろうとしたこと：#19 で 3 モジュールの共通 Android/Gradle 設定を buildSrc の Convention Plugin に集約し、`com.android.tools.build:gradle-api:9.5.3` の型（`LibraryExtension`）を参照しようとした。
+- 起きたこと：
+  - `implementation("com.android.tools.build:gradle-api:9.5.3")` にすると、`./gradlew.bat --configuration-cache testDebugUnitTest assembleDebug lintDebug` がルートの plugins 解決で `The request for this plugin could not be satisfied because the plugin is already on the classpath with an unknown version` になった（gradle-api の runtime 依存に AGP 本体が入るため）。
+  - gradle-api から `com.android.tools.build:gradle` を exclude すると、Kotlin のクラスローダ衝突（`Cannot have abstract method KotlinJvmFactory.createKotlinJvmOptions(): KotlinJvmOptions.`）と AGP 実行時の欠落（`com/google/common/collect/ListMultimap`）が出た。
+  - `compileOnly` にするとプラグイン適用時に `com/android/build/api/dsl/LibraryPublishing` の `NoClassDefFoundError` になった。
+- 原因：buildSrc のランタイムが親クラスローダになるため、ルートで別に解決する AGP の実行依存と二重になり衝突する。compileOnly では実行時に AGP の型が見えない。
+- 直したこと：共通設定はルート `build.gradle.kts` の `subprojects { pluginManager.withPlugin("com.android.library") { ... } }` 1 箇所で当て、モジュールの `build.gradle.kts` から共通ブロックを消した。
+- 再発の防ぎ：buildSrc に AGP の型を使う Convention Plugin を置かない（理由をルート `build.gradle.kts` のコメントに残した）。
+
 ## 2026-12-19 TestKit の一時プロジェクトを JUnit の TemporaryFolder に置くと AAPT が stableIds.txt を開けず落ちた
 
 - やろうとしたこと：#20 で Gradle TestKit の結合試験を足し、JUnit の `TemporaryFolder`（`%TEMP%\junit...`）の下に最小の Android アプリを作って debug のリソース処理を実行した。

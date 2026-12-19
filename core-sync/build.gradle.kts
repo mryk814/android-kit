@@ -1,30 +1,9 @@
-import org.gradle.api.credentials.PasswordCredentials
-
 plugins {
     id("com.android.library")
-    id("maven-publish")
 }
 
 android {
     namespace = "com.mryk814.androidkit.sync"
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
-
-    defaultConfig {
-        minSdk = 26
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    publishing {
-        singleVariant("release") {
-            withSourcesJar()
-        }
-    }
 
     testOptions {
         unitTests.all {
@@ -67,24 +46,4 @@ dependencies {
     api("androidx.work:work-runtime-ktx:2.12.0")
 
     testImplementation("junit:junit:4.13.2")
-}
-
-afterEvaluate {
-    publishing {
-        publications {
-            register<MavenPublication>("release") {
-                groupId = project.group.toString()
-                artifactId = project.name
-                version = project.version.toString()
-                from(components["release"])
-            }
-        }
-        repositories {
-            maven {
-                name = "GitHubPackages"
-                url = uri("https://maven.pkg.github.com/mryk814/android-kit")
-                credentials(PasswordCredentials::class)
-            }
-        }
-    }
 }
