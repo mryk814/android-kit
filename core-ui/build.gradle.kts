@@ -1,38 +1,17 @@
 import ishou.CheckIshouResources
 import ishou.GenerateIshouResources
 import java.util.Properties
-import org.gradle.api.credentials.PasswordCredentials
 
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("maven-publish")
 }
 
 android {
     namespace = "com.mryk814.androidkit.ui"
-    // Compose BOM 2026.12.00（compose 1.13）が compileSdk 37.1 以上を求める。
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
-
-    defaultConfig {
-        minSdk = 26
-    }
 
     buildFeatures {
         compose = true
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    publishing {
-        singleVariant("release") {
-            withSourcesJar()
-        }
     }
 
     testOptions {
@@ -119,25 +98,5 @@ tasks.register("syncIshouTokens") {
     doLast {
         local.asFile.writeText(upstream.get().replace("\r\n", "\n"))
         logger.lifecycle("写し直した。`git diff core-ui/ishou` で差を見て、testDebugUnitTest を通す。")
-    }
-}
-
-afterEvaluate {
-    publishing {
-        publications {
-            register<MavenPublication>("release") {
-                groupId = project.group.toString()
-                artifactId = project.name
-                version = project.version.toString()
-                from(components["release"])
-            }
-        }
-        repositories {
-            maven {
-                name = "GitHubPackages"
-                url = uri("https://maven.pkg.github.com/mryk814/android-kit")
-                credentials(PasswordCredentials::class)
-            }
-        }
     }
 }
