@@ -139,6 +139,6 @@ GitHub Actions では既存の actor / トークンを公開時だけ Gradle に
 Configuration cache は通常のビルドで既定有効。`gh` で正本を照合・同期するタスクは、上記のとおり `--no-configuration-cache` で実行する。
 
 ```bash
-./gradlew testDebugUnitTest assembleDebug lintDebug
-./gradlew -p build-logic test
+./gradlew --configuration-cache testDebugUnitTest assembleDebug lintDebug
+./gradlew --configuration-cache -p build-logic test
 ```
