@@ -9,28 +9,30 @@
 
 ```mermaid
 flowchart LR
-  subgraph 1_Entry["1. 入口 (Entry)"]
+  subgraph 1_Entry["クライアント／プレゼンテーション層 (entry)"]
     n_consumer_apps["利用側 Android アプリ群"]
     n_dev_cli["手元開発・品質ゲート"]
   end
-  subgraph 2_Boundary["2. 関門と通信 (Boundary)"]
+  subgraph 2_Boundary["インターフェース層（API・プロトコル境界） (boundary)"]
     n_ci_gate["CI・公開・照合ワークフロー"]
     n_build_logic["リリース署名 Gradle プラグイン"]
   end
-  subgraph 3_Domain["3A. 正本ドメイン (Domain)"]
+  subgraph 3_domain["ドメイン層 (domain)"]
     n_core_network[":core-network（通信・疎通・鍵保護）"]
     n_core_sync[":core-sync（Outbox・冪等性・再送）"]
     n_core_ui[":core-ui（意匠テーマ・共通UI部品）"]
   end
-  subgraph 3_Worker["3B. 委任ワーカー (Worker)"]
+  subgraph 4_Worker["非同期ワーカー (worker)"]
     n_ishou_codegen["意匠リソース生成・整合検査"]
   end
-  subgraph 4_Store["4. データの置き場 (Store)"]
-    n_kotoba_upstream[("正本 mryk814/kotoba（外部）")]
+  subgraph 5_Store["データ層 (store)"]
     n_local_copies[("リポジトリ内の正本写し")]
     n_generated_res[("生成 Android 色リソース")]
-    n_github_packages[("GitHub Packages（Maven）")]
-    n_android_keystore[("端末 Keystore・ローカル署名鍵")]
+  end
+  subgraph 6_Ext["外部依存（ext） (ext)"]
+    n_kotoba_upstream{{"正本 mryk814/kotoba（外部）"}}
+    n_github_packages{{"GitHub Packages（Maven）"}}
+    n_android_keystore{{"端末 Keystore・ローカル署名鍵"}}
   end
   n_consumer_apps -->|"通信・疎通部品を呼ぶ"| n_core_network
   n_consumer_apps -->|"Outbox・UUIDv7を使う"| n_core_sync
@@ -38,7 +40,7 @@ flowchart LR
   n_consumer_apps -->|"@color/ishou_*を引く"| n_generated_res
   n_consumer_apps -->|"CIで固定版AARを引く"| n_github_packages
   n_consumer_apps -.->|"[途切れ] 署名プラグイン未移行(0アプリ)"| n_build_logic
-  n_dev_cli -->|"main push・v*タグで起動"| n_ci_gate
+  n_dev_cli -->|"same-repo PR・main push・v*タグ…"| n_ci_gate
   n_dev_cli -->|"gh認証で正本と照合・同期"| n_kotoba_upstream
   n_dev_cli -->|"正本の写しを更新する"| n_local_copies
   n_ci_gate -->|"毎朝6:17に正本差分を照合"| n_kotoba_upstream

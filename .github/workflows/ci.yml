@@ -1,15 +1,23 @@
 name: CI
 
 # 走るのは母艦 PC の self-hosted runner（C:\actions-runner\android-kit）。公開リポジトリなので、
-# fork の PR のコードを自分の PC で走らせないよう pull_request は付けず、main への push と手動だけで回す。
-# main に入れる前の関門は手元の品質ゲート（AGENTS.md）。
+# fork の PR のコードは自分の PC で走らせない。同一リポジトリの PR（Dependabot を含む）と main への push・
+# 手動実行だけを self-hosted runner で回し、fork PR は self-hosted のジョブを job 条件でスキップする。
+# 下書き PR は既存方針どおり走らせない（ready_for_review で起動する）。
 on:
   push:
     branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  # fork PR に理由をコメントするためだけに使う。チェックアウトも PR のコードの実行もしない。
+  # pull_request の GITHUB_TOKEN は fork PR では読み取り専用で、コメントを書けないため。
+  pull_request_target:
+    types: [opened, ready_for_review]
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # pull_request_target の github.ref は base 枝になるので、push main と別のグループにする。
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -17,6 +25,12 @@ permissions:
 
 jobs:
   android:
+    if: >-
+      github.event_name == 'push' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       !github.event.pull_request.draft)
     runs-on: self-hosted
     timeout-minutes: 30
     defaults:
@@ -35,3 +49,24 @@ jobs:
         run: ./gradlew.bat --no-daemon --configuration-cache testDebugUnitTest assembleDebug lintDebug
       - name: Build-logic plugin tests
         run: ./gradlew.bat --no-daemon --configuration-cache -p build-logic test
+
+  fork-pr-notice:
+    if: >-
+      github.event_name == 'pull_request_target' &&
+      github.event.pull_request.head.repo.full_name != github.repository &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Leave a comment explaining why CI is skipped
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr comment "$PR_NUMBER" --repo "$GH_REPO" --body '<!-- android-kit-fork-pr-notice -->
+          この PR は fork からの PR のため、母艦 PC の self-hosted runner では CI を実行しません（fork のコードを手元の PC で走らせないため）。
+          同一リポジトリ（Dependabot を含む）の PR と main への push では CI が走ります。下書き PR は ready_for_review になるまで実行しません。'

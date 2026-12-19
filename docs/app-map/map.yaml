@@ -40,18 +40,19 @@ nodes:
     paths: [AGENTS.md, FAILURES.md, gradle.properties]
     summary: PR 前の手元検証（configuration-cache＋lint）・kotoba 同期・v* タグ push の入口
     details: |
-      公開リポジトリのため PR 向け CI は置かず、main へ入れる前の関門は手元の品質ゲートが担う。
+      手元の品質ゲートと、same-repo PR（Dependabot を含む）で CI を回す入口。
       `./gradlew --configuration-cache testDebugUnitTest assembleDebug lintDebug` と
       `-p build-logic test` を通し、kotoba 変更時は `--no-configuration-cache` で正本照合を行う。
+      fork PR は self-hosted runner のジョブ条件でスキップし、理由を PR にコメントする。
     badges:
-      - { text: PR向けCIなし, tone: warn }
+      - { text: PR CIはsame-repoのみ, tone: ok }
       - { text: Config Cache既定, tone: ok }
     refs:
       files:
         - AGENTS.md
         - FAILURES.md
         - gradle.properties
-    verified_at: 2026-12-15
+    verified_at: 2026-12-20
     confidence: code
 
   # ---- 2. 関門と通信 (boundary) ----
@@ -64,17 +65,20 @@ nodes:
     summary: 母艦 PC の self-hosted runner で動く CI・GitHub Packages 公開・毎朝 kotoba 照合
     details: |
       3 本の GitHub Actions（ci.yml / publish.yml / kotoba-upstream.yml）を母艦 PC の self-hosted runner（pwsh）で実行。
-      fork の PR コードを母艦 PC で走らせないよう pull_request トリガーは付けず、main push・v* タグ・定時・手動のみ。
+      ci.yml は main push・手動・同一リポジトリの PR（Dependabot を含む）で走り、fork PR は self-hosted のジョブ条件でスキップする。
+      fork PR には pull_request_target の軽量ジョブ（チェックアウトなし）から理由をコメントする。下書き PR は ready_for_review まで走らせない。
+      publish.yml と kotoba-upstream.yml は引き続き pull_request トリガーを持たず、main push・v* タグ・定時・手動のみ。
       publish.yml はテストと Android lint を先に通し、公開後に POM の到達性を Bearer 認証で確認する。
     badges:
       - { text: self-hosted, tone: meta }
+      - { text: same-repo PRでCI, tone: ok }
       - { text: 毎朝kotoba照合, tone: ok }
     refs:
       files:
         - .github/workflows/ci.yml
         - .github/workflows/publish.yml
         - .github/workflows/kotoba-upstream.yml
-    verified_at: 2026-12-15
+    verified_at: 2026-12-20
     confidence: code
 
   - id: build-logic
@@ -419,11 +423,11 @@ links:
   - from: dev-cli
     to: ci-gate
     intent: ask
-    label: main push・v*タグで起動
-    note: 手元品質ゲート通過後に main へ push または v* タグ push で self-hosted runner を起動
+    label: same-repo PR・main push・v*タグで起動
+    note: 同一リポジトリの PR（Dependabot を含む）と main push で ci.yml、v* タグ push で publish.yml が self-hosted runner を起動（fork PR は skip してコメント）
     refs:
       files: [AGENTS.md, .github/workflows/ci.yml, .github/workflows/publish.yml]
-    verified_at: 2026-12-15
+    verified_at: 2026-12-20
     confidence: code
 
   - from: dev-cli
@@ -836,17 +840,21 @@ boundaries:
   - id: boundary-self-hosted-ci
     icon: shield-alert
     title: 公開リポジトリと母艦 PC self-hosted runner の境界
-    summary: fork PR の任意コードを母艦 PC で走らせないため pull_request トリガーを置かず、手元ゲート＋main/tag 実行に分ける
+    summary: fork PR の任意コードを母艦 PC で走らせないため、self-hosted の CI は同一リポジトリの PR と main/tag 実行に限定し、fork PR は skip・コメントのみ
     items:
-      - "ci.yml・publish.yml・kotoba-upstream.yml はいずれも pull_request トリガーを持たない"
-      - "main に入れる前の品質ゲート（configuration-cache 付き unitTest / assembleDebug / lintDebug / build-logic test）は手元で必ず通す"
+      - "ci.yml は main push・手動・同一リポジトリの PR（Dependabot を含む）だけ self-hosted runner で実行し、fork PR は job 条件でスキップする"
+      - "fork PR への理由コメントは pull_request_target の GitHub ホストジョブで、チェックアウトも PR のコード実行もせずに行う（pull_request の GITHUB_TOKEN は fork PR では読み取り専用でコメントできないため）"
+      - "下書き PR は既存方針どおり self-hosted では走らせず、ready_for_review で起動する"
+      - "publish.yml・kotoba-upstream.yml は pull_request トリガーを持たない（main/tag・定時・手動のみ）"
+      - "main に入れる前の品質ゲート（configuration-cache 付き unitTest / assembleDebug / lintDebug / build-logic test）は手元でも必ず通す"
       - "publish.yml は concurrency.cancel-in-progress: false で直列実行し、テスト・lint 通過後にのみ公開する"
     refs:
+      issues: [17]
       files:
         - AGENTS.md
         - .github/workflows/ci.yml
         - .github/workflows/publish.yml
-    verified_at: 2026-12-15
+    verified_at: 2026-12-20
     confidence: code
 
   - id: boundary-secrets-and-signing
