@@ -1,13 +1,64 @@
 {
   "schema_version": 1,
   "repo": "mryk814/android-kit",
-  "captured_at": "2026-12-15",
-  "commit": "16020dd",
+  "captured_at": "2026-12-19",
+  "commit": "b472d08",
   "summary": {
     "nodes": 13,
     "active_nodes": 13,
     "dead_nodes": 0,
+    "node_ids": [
+      "consumer-apps",
+      "dev-cli",
+      "ci-gate",
+      "build-logic",
+      "core-network",
+      "core-sync",
+      "core-ui",
+      "ishou-codegen",
+      "kotoba-upstream",
+      "local-copies",
+      "generated-res",
+      "github-packages",
+      "android-keystore"
+    ],
+    "node_names": {
+      "consumer-apps": "利用側 Android アプリ群",
+      "dev-cli": "手元開発・品質ゲート",
+      "ci-gate": "CI・公開・照合ワークフロー",
+      "build-logic": "リリース署名 Gradle プラグイン",
+      "core-network": ":core-network（通信・疎通・鍵保護）",
+      "core-sync": ":core-sync（Outbox・冪等性・再送）",
+      "core-ui": ":core-ui（意匠テーマ・共通UI部品）",
+      "ishou-codegen": "意匠リソース生成・整合検査",
+      "kotoba-upstream": "正本 mryk814/kotoba（外部）",
+      "local-copies": "リポジトリ内の正本写し",
+      "generated-res": "生成 Android 色リソース",
+      "github-packages": "GitHub Packages（Maven）",
+      "android-keystore": "端末 Keystore・ローカル署名鍵"
+    },
+    "change_window_commits": 300,
     "links": 18,
+    "link_keys": [
+      "build-logic->android-keystore:read:ローカル署名プロパティを読む",
+      "ci-gate->github-packages:write:AARとプラグインを公開・検証",
+      "ci-gate->ishou-codegen:ask:preBuild前にXML整合を検査",
+      "ci-gate->kotoba-upstream:read:毎朝6:17に正本差分を照合",
+      "consumer-apps->build-logic:missing:署名プラグイン未移行(0アプリ)",
+      "consumer-apps->core-network:read:通信・疎通部品を呼ぶ",
+      "consumer-apps->core-sync:read:Outbox・UUIDv7を使う",
+      "consumer-apps->core-ui:read:テーマ・診断UIを使う",
+      "consumer-apps->generated-res:read:@color/ishou_*を引く",
+      "consumer-apps->github-packages:read:CIで固定版AARを引く",
+      "core-network->android-keystore:write:APIトークンを暗号化・復号",
+      "core-sync->local-copies:read:okuri/status.tsv全行を照合",
+      "core-ui->local-copies:read:tokens.jsonとKotlin値を照合",
+      "dev-cli->ci-gate:ask:same-repo PR・main push・v*タグで起動",
+      "dev-cli->kotoba-upstream:read:gh認証で正本と照合・同期",
+      "dev-cli->local-copies:write:正本の写しを更新する",
+      "ishou-codegen->generated-res:write:昼夜のishou_colors.xmlを生成",
+      "ishou-codegen->local-copies:read:tokens.jsonの写しを読む"
+    ],
     "bypass_links": 0,
     "missing_links": 1,
     "dead_links": 0,
@@ -111,9 +162,11 @@
     "consumer-apps": {
       "fileCount": 2,
       "totalLines": 35,
-      "totalBytes": 861,
+      "totalBytes": 894,
       "totalFuncs": 0,
       "lastModified": "2026-12-14",
+      "commits": 2,
+      "changeWindowCommits": 300,
       "stale": false,
       "missingPaths": [],
       "maxFile": {
@@ -130,7 +183,9 @@
           "kb": 1,
           "funcs": 0,
           "samples": [],
-          "role": ""
+          "role": "",
+          "commits": 1,
+          "lastModified": "2026-12-08"
         },
         {
           "path": "build.gradle.kts",
@@ -138,7 +193,9 @@
           "kb": 1,
           "funcs": 0,
           "samples": [],
-          "role": ""
+          "role": "",
+          "commits": 2,
+          "lastModified": "2026-12-13"
         }
       ]
     },
@@ -148,6 +205,8 @@
       "totalBytes": 0,
       "totalFuncs": 0,
       "lastModified": "2026-12-14",
+      "commits": 0,
+      "changeWindowCommits": 300,
       "stale": false,
       "missingPaths": [],
       "maxFile": null,
@@ -159,6 +218,8 @@
       "totalBytes": 0,
       "totalFuncs": 0,
       "lastModified": "2026-12-14",
+      "commits": 0,
+      "changeWindowCommits": 300,
       "stale": false,
       "missingPaths": [],
       "maxFile": null,
@@ -167,9 +228,11 @@
     "build-logic": {
       "fileCount": 5,
       "totalLines": 305,
-      "totalBytes": 12113,
+      "totalBytes": 12413,
       "totalFuncs": 14,
       "lastModified": "2026-12-14",
+      "commits": 2,
+      "changeWindowCommits": 300,
       "stale": false,
       "missingPaths": [],
       "maxFile": {
@@ -198,7 +261,9 @@
             "missingMessage",
             "isReleasePackagingTask"
           ],
-          "role": "androidkit.signing.<app>.* の4プロパティ解決と不足時メッセージ生成"
+          "role": "androidkit.signing.<app>.* の4プロパティ解決と不足時メッセージ生成",
+          "commits": 1,
+          "lastModified": "2026-12-10"
         },
         {
           "path": "build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt",
@@ -212,7 +277,9 @@
             "doesNotReadAnotherAppsValues",
             "resolvesRelativeStoreFileFromRootProject"
           ],
-          "role": "プロパティ解決・空白トリム・相対パス基準・他アプリ非干渉の単体テスト"
+          "role": "プロパティ解決・空白トリム・相対パス基準・他アプリ非干渉の単体テスト",
+          "commits": 1,
+          "lastModified": "2026-12-10"
         },
         {
           "path": "build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt",
@@ -222,7 +289,9 @@
           "samples": [
             "apply"
           ],
-          "role": "AGP finalizeDsl へ release 署名設定を適用し不足時のみ梱包タスクを停止"
+          "role": "AGP finalizeDsl へ release 署名設定を適用し不足時のみ梱包タスクを停止",
+          "commits": 1,
+          "lastModified": "2026-12-10"
         },
         {
           "path": "build-logic/build.gradle.kts",
@@ -230,7 +299,9 @@
           "kb": 1,
           "funcs": 0,
           "samples": [],
-          "role": ""
+          "role": "",
+          "commits": 2,
+          "lastModified": "2026-12-14"
         },
         {
           "path": "build-logic/settings.gradle.kts",
@@ -238,22 +309,26 @@
           "kb": 1,
           "funcs": 0,
           "samples": [],
-          "role": ""
+          "role": "",
+          "commits": 1,
+          "lastModified": "2026-12-10"
         }
       ]
     },
     "core-network": {
       "fileCount": 10,
       "totalLines": 689,
-      "totalBytes": 27150,
+      "totalBytes": 27829,
       "totalFuncs": 36,
       "lastModified": "2026-12-14",
+      "commits": 6,
+      "changeWindowCommits": 300,
       "stale": false,
       "missingPaths": [],
       "maxFile": {
         "path": "core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt",
         "lines": 186,
-        "kb": 7,
+        "kb": 8,
         "funcs": 14,
         "samples": [
           "start",
@@ -267,7 +342,7 @@
         {
           "path": "core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt",
           "lines": 186,
-          "kb": 7,
+          "kb": 8,
           "funcs": 14,
           "samples": [
             "start",
@@ -276,7 +351,9 @@
             "checker",
             "ok"
           ],
-          "role": "MockWebServer による2段階疎通・CF Access 302転送・タイムアウトの検証"
+          "role": "MockWebServer による2段階疎通・CF Access 302転送・タイムアウトの検証",
+          "commits": 2,
+          "lastModified": "2026-12-10"
         },
         {
           "path": "core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt",
@@ -289,7 +366,9 @@
             "sameOrigin",
             "applyExtraHeaders"
           ],
-          "role": "/healthz→認証の2段階疎通チェッカー（別ホスト302転送をUnauthorized判定）"
+          "role": "/healthz→認証の2段階疎通チェッカー（別ホスト302転送をUnauthorized判定）",
+          "commits": 2,
+          "lastModified": "2026-12-10"
         },
         {
           "path": "core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt",
@@ -302,7 +381,9 @@
             "decrypt",
             "encodeBase64"
           ],
-          "role": "Android Keystore（AES-GCM 256bit）による API トークンの暗号化・復号"
+          "role": "Android Keystore（AES-GCM 256bit）による API トークンの暗号化・復号",
+          "commits": 1,
+          "lastModified": "2026-12-08"
         },
         {
           "path": "core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt",
@@ -316,7 +397,9 @@
             "rejectsQueryOrFragment",
             "rejectsCleartextHttpInRelease"
           ],
-          "role": "Tailscale HTTPS 強制と debug 限定 loopback 許可の単体テスト"
+          "role": "Tailscale HTTPS 強制と debug 限定 loopback 許可の単体テスト",
+          "commits": 1,
+          "lastModified": "2026-12-08"
         },
         {
           "path": "core-network/src/main/kotlin/com/mryk814/androidkit/network/NetworkError.kt",
@@ -327,16 +410,20 @@
             "fromThrowable",
             "fromHttpStatus"
           ],
-          "role": "Offline/Timeout/Unauthorized/ClientError/ServerError/Unknown の統一分類"
+          "role": "Offline/Timeout/Unauthorized/ClientError/ServerError/Unknown の統一分類",
+          "commits": 1,
+          "lastModified": "2026-12-08"
         }
       ]
     },
     "core-sync": {
       "fileCount": 7,
       "totalLines": 501,
-      "totalBytes": 21590,
+      "totalBytes": 22084,
       "totalFuncs": 24,
       "lastModified": "2026-12-14",
+      "commits": 5,
+      "changeWindowCommits": 300,
       "stale": false,
       "missingPaths": [],
       "maxFile": {
@@ -359,12 +446,14 @@
             "buildRequest",
             "enqueue"
           ],
-          "role": "WorkManager による接続待ち・指数バックオフ付き Outbox 再送登録"
+          "role": "WorkManager による接続待ち・指数バックオフ付き Outbox 再送登録",
+          "commits": 1,
+          "lastModified": "2026-12-08"
         },
         {
           "path": "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt",
           "lines": 94,
-          "kb": 4,
+          "kb": 5,
           "funcs": 7,
           "samples": [
             "rows",
@@ -373,7 +462,9 @@
             "everyDefaultRowMatchesTheTable",
             "ownMarkRowLetsTheAppAnswerWin"
           ],
-          "role": "okuri/status.tsv 全行と MANIFEST SHA-256 を OutboxPolicy.classify と照合"
+          "role": "okuri/status.tsv 全行と MANIFEST SHA-256 を OutboxPolicy.classify と照合",
+          "commits": 1,
+          "lastModified": "2026-12-13"
         },
         {
           "path": "core-sync/build.gradle.kts",
@@ -381,7 +472,9 @@
           "kb": 3,
           "funcs": 0,
           "samples": [],
-          "role": "core-sync の Android ライブラリ定義・checkOkuriUpstream タスク・Maven 公開設定"
+          "role": "core-sync の Android ライブラリ定義・checkOkuriUpstream タスク・Maven 公開設定",
+          "commits": 5,
+          "lastModified": "2026-12-14"
         },
         {
           "path": "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt",
@@ -391,7 +484,9 @@
           "samples": [
             "classify"
           ],
-          "role": "kotoba/okuri/status.tsv に従う送出結果の3分類と appVerdict 優先ルール"
+          "role": "kotoba/okuri/status.tsv に従う送出結果の3分類と appVerdict 優先ルール",
+          "commits": 2,
+          "lastModified": "2026-12-13"
         },
         {
           "path": "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt",
@@ -405,16 +500,20 @@
             "keepsForFixOnRedirects",
             "failsNonBlockingOnRefused4xxAndMarks409Conflict"
           ],
-          "role": "HTTP ステータス別・リダイレクト・409 競合の分類単体テスト"
+          "role": "HTTP ステータス別・リダイレクト・409 競合の分類単体テスト",
+          "commits": 2,
+          "lastModified": "2026-12-13"
         }
       ]
     },
     "core-ui": {
       "fileCount": 8,
       "totalLines": 946,
-      "totalBytes": 34587,
+      "totalBytes": 35525,
       "totalFuncs": 20,
       "lastModified": "2026-12-14",
+      "commits": 9,
+      "changeWindowCommits": 300,
       "stale": false,
       "missingPaths": [],
       "maxFile": {
@@ -441,7 +540,9 @@
             "isDark",
             "IshouTheme"
           ],
-          "role": "紙と墨と印の配色トークン定義（Washi/Aizome/Sumi）と Compose テーマ本体"
+          "role": "紙と墨と印の配色トークン定義（Washi/Aizome/Sumi）と Compose テーマ本体",
+          "commits": 3,
+          "lastModified": "2026-12-10"
         },
         {
           "path": "core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt",
@@ -455,17 +556,21 @@
             "assertFollows",
             "hexString"
           ],
-          "role": "tokens.json の写しと IshouTheme.kt の色値・未マップ項目を照合するテスト"
+          "role": "tokens.json の写しと IshouTheme.kt の色値・未マップ項目を照合するテスト",
+          "commits": 2,
+          "lastModified": "2026-12-10"
         },
         {
           "path": "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt",
           "lines": 145,
-          "kb": 5,
+          "kb": 6,
           "funcs": 1,
           "samples": [
             "ConnectionDiagnosticsSection"
           ],
-          "role": "設定画面向けの2段階疎通診断セクションUI"
+          "role": "設定画面向けの2段階疎通診断セクションUI",
+          "commits": 2,
+          "lastModified": "2026-12-10"
         },
         {
           "path": "core-ui/build.gradle.kts",
@@ -473,7 +578,9 @@
           "kb": 5,
           "funcs": 0,
           "samples": [],
-          "role": "core-ui 定義・kotoba 同期/照合タスク・preBuild の XML 鮮度検査・Maven 公開設定"
+          "role": "core-ui 定義・kotoba 同期/照合タスク・preBuild の XML 鮮度検査・Maven 公開設定",
+          "commits": 7,
+          "lastModified": "2026-12-14"
         },
         {
           "path": "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt",
@@ -484,16 +591,20 @@
             "OfflineStatusBanner",
             "UnsentOutboxBanner"
           ],
-          "role": "OfflineStatusBanner と UnsentOutboxBanner（実アプリ検証待ち #3）"
+          "role": "OfflineStatusBanner と UnsentOutboxBanner（実アプリ検証待ち #3）",
+          "commits": 1,
+          "lastModified": "2026-12-08"
         }
       ]
     },
     "ishou-codegen": {
       "fileCount": 3,
       "totalLines": 163,
-      "totalBytes": 7644,
+      "totalBytes": 7804,
       "totalFuncs": 7,
       "lastModified": "2026-12-13",
+      "commits": 1,
+      "changeWindowCommits": 300,
       "stale": false,
       "missingPaths": [],
       "maxFile": {
@@ -522,7 +633,9 @@
             "colors",
             "xml"
           ],
-          "role": "tokens.json から values*/ishou_colors.xml を生成・検証する型付き Gradle タスク"
+          "role": "tokens.json から values*/ishou_colors.xml を生成・検証する型付き Gradle タスク",
+          "commits": 1,
+          "lastModified": "2026-12-13"
         },
         {
           "path": "buildSrc/settings.gradle.kts",
@@ -530,7 +643,9 @@
           "kb": 1,
           "funcs": 0,
           "samples": [],
-          "role": ""
+          "role": "",
+          "commits": 1,
+          "lastModified": "2026-12-13"
         },
         {
           "path": "buildSrc/build.gradle.kts",
@@ -538,7 +653,9 @@
           "kb": 1,
           "funcs": 0,
           "samples": [],
-          "role": ""
+          "role": "",
+          "commits": 1,
+          "lastModified": "2026-12-13"
         }
       ]
     },
@@ -548,6 +665,8 @@
       "totalBytes": 0,
       "totalFuncs": 0,
       "lastModified": "2026-12-10",
+      "commits": 0,
+      "changeWindowCommits": 300,
       "stale": false,
       "missingPaths": [],
       "maxFile": null,
@@ -559,6 +678,8 @@
       "totalBytes": 0,
       "totalFuncs": 0,
       "lastModified": "2026-12-13",
+      "commits": 0,
+      "changeWindowCommits": 300,
       "stale": false,
       "missingPaths": [],
       "maxFile": null,
@@ -570,6 +691,8 @@
       "totalBytes": 0,
       "totalFuncs": 0,
       "lastModified": "2026-12-13",
+      "commits": 0,
+      "changeWindowCommits": 300,
       "stale": false,
       "missingPaths": [],
       "maxFile": null,
@@ -578,9 +701,11 @@
     "github-packages": {
       "fileCount": 1,
       "totalLines": 57,
-      "totalBytes": 1361,
+      "totalBytes": 1417,
       "totalFuncs": 0,
       "lastModified": "2026-12-14",
+      "commits": 5,
+      "changeWindowCommits": 300,
       "stale": false,
       "missingPaths": [],
       "maxFile": {
@@ -597,7 +722,9 @@
           "kb": 1,
           "funcs": 0,
           "samples": [],
-          "role": ""
+          "role": "",
+          "commits": 5,
+          "lastModified": "2026-12-14"
         }
       ]
     },
@@ -607,10 +734,548 @@
       "totalBytes": 0,
       "totalFuncs": 0,
       "lastModified": "2026-12-10",
+      "commits": 0,
+      "changeWindowCommits": 300,
       "stale": false,
       "missingPaths": [],
       "maxFile": null,
       "topFiles": []
+    }
+  },
+  "layer_edges": [
+    {
+      "from": "consumer-apps",
+      "to": "core-network",
+      "source": "入口",
+      "target": "仕事"
+    },
+    {
+      "from": "consumer-apps",
+      "to": "core-sync",
+      "source": "入口",
+      "target": "仕事"
+    },
+    {
+      "from": "consumer-apps",
+      "to": "core-ui",
+      "source": "入口",
+      "target": "仕事"
+    },
+    {
+      "from": "consumer-apps",
+      "to": "generated-res",
+      "source": "入口",
+      "target": "データ"
+    },
+    {
+      "from": "consumer-apps",
+      "to": "github-packages",
+      "source": "入口",
+      "target": "データ"
+    },
+    {
+      "from": "consumer-apps",
+      "to": "build-logic",
+      "source": "入口",
+      "target": "関門"
+    },
+    {
+      "from": "dev-cli",
+      "to": "ci-gate",
+      "source": "入口",
+      "target": "関門"
+    },
+    {
+      "from": "dev-cli",
+      "to": "kotoba-upstream",
+      "source": "入口",
+      "target": "データ"
+    },
+    {
+      "from": "dev-cli",
+      "to": "local-copies",
+      "source": "入口",
+      "target": "データ"
+    },
+    {
+      "from": "ci-gate",
+      "to": "kotoba-upstream",
+      "source": "関門",
+      "target": "データ"
+    },
+    {
+      "from": "ci-gate",
+      "to": "ishou-codegen",
+      "source": "関門",
+      "target": "仕事"
+    },
+    {
+      "from": "ci-gate",
+      "to": "github-packages",
+      "source": "関門",
+      "target": "データ"
+    },
+    {
+      "from": "ishou-codegen",
+      "to": "local-copies",
+      "source": "仕事",
+      "target": "データ"
+    },
+    {
+      "from": "ishou-codegen",
+      "to": "generated-res",
+      "source": "仕事",
+      "target": "データ"
+    },
+    {
+      "from": "core-ui",
+      "to": "local-copies",
+      "source": "仕事",
+      "target": "データ"
+    },
+    {
+      "from": "core-sync",
+      "to": "local-copies",
+      "source": "仕事",
+      "target": "データ"
+    },
+    {
+      "from": "core-network",
+      "to": "android-keystore",
+      "source": "仕事",
+      "target": "データ"
+    },
+    {
+      "from": "build-logic",
+      "to": "android-keystore",
+      "source": "関門",
+      "target": "データ"
+    }
+  ],
+  "file_lines": {
+    "settings.gradle.kts": 21,
+    "build.gradle.kts": 14,
+    "build-logic/build.gradle.kts": 48,
+    "build-logic/settings.gradle.kts": 19,
+    "build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt": 87,
+    "build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt": 70,
+    "build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt": 81,
+    "core-network/build.gradle.kts": 57,
+    "core-network/src/main/kotlin/com/mryk814/androidkit/network/BaseUrlRule.kt": 35,
+    "core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt": 111,
+    "core-network/src/main/kotlin/com/mryk814/androidkit/network/KitHttpClient.kt": 50,
+    "core-network/src/main/kotlin/com/mryk814/androidkit/network/NetworkError.kt": 59,
+    "core-network/src/main/kotlin/com/mryk814/androidkit/network/ServerConfig.kt": 22,
+    "core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt": 71,
+    "core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt": 62,
+    "core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt": 186,
+    "core-network/src/test/kotlin/com/mryk814/androidkit/network/NetworkErrorTest.kt": 36,
+    "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt": 73,
+    "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt": 107,
+    "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/UuidV7.kt": 33,
+    "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt": 94,
+    "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt": 71,
+    "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/UuidV7Test.kt": 32,
+    "core-sync/build.gradle.kts": 91,
+    "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt": 145,
+    "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouLabels.kt": 26,
+    "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt": 259,
+    "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/RetryableErrorCard.kt": 72,
+    "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt": 120,
+    "core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouThemeTest.kt": 34,
+    "core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt": 146,
+    "core-ui/build.gradle.kts": 144,
+    "buildSrc/build.gradle.kts": 4,
+    "buildSrc/settings.gradle.kts": 11,
+    "buildSrc/src/main/kotlin/ishou/IshouResources.kt": 148
+  },
+  "ref_files": {
+    ".github/workflows/ci.yml": {
+      "exists": true,
+      "lines": 73,
+      "bytes": 3473,
+      "kb": 3,
+      "funcs": null,
+      "lastModified": "2026-12-13",
+      "commits": 4
+    },
+    ".github/workflows/kotoba-upstream.yml": {
+      "exists": true,
+      "lines": 45,
+      "bytes": 1759,
+      "kb": 2,
+      "funcs": null,
+      "lastModified": "2026-12-14",
+      "commits": 2
+    },
+    ".github/workflows/publish.yml": {
+      "exists": true,
+      "lines": 103,
+      "bytes": 4955,
+      "kb": 5,
+      "funcs": null,
+      "lastModified": "2026-12-14",
+      "commits": 6
+    },
+    "AGENTS.md": {
+      "exists": true,
+      "lines": 15,
+      "bytes": 1395,
+      "kb": 1,
+      "funcs": null,
+      "lastModified": "2026-12-14",
+      "commits": 4
+    },
+    "FAILURES.md": {
+      "exists": true,
+      "lines": 18,
+      "bytes": 2680,
+      "kb": 3,
+      "funcs": null,
+      "lastModified": "2026-12-13",
+      "commits": 1
+    },
+    "README.md": {
+      "exists": true,
+      "lines": 145,
+      "bytes": 10576,
+      "kb": 10,
+      "funcs": null,
+      "lastModified": "2026-12-14",
+      "commits": 9
+    },
+    "build-logic/build.gradle.kts": {
+      "exists": true,
+      "lines": 48,
+      "bytes": 1369,
+      "kb": 1,
+      "funcs": 0,
+      "lastModified": "2026-12-14",
+      "commits": 2
+    },
+    "build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt": {
+      "exists": true,
+      "lines": 87,
+      "bytes": 3989,
+      "kb": 4,
+      "funcs": 5,
+      "lastModified": "2026-12-10",
+      "commits": 1
+    },
+    "build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt": {
+      "exists": true,
+      "lines": 70,
+      "bytes": 3409,
+      "kb": 3,
+      "funcs": 1,
+      "lastModified": "2026-12-10",
+      "commits": 1
+    },
+    "build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt": {
+      "exists": true,
+      "lines": 81,
+      "bytes": 3134,
+      "kb": 3,
+      "funcs": 8,
+      "lastModified": "2026-12-10",
+      "commits": 1
+    },
+    "build.gradle.kts": {
+      "exists": true,
+      "lines": 14,
+      "bytes": 492,
+      "kb": 1,
+      "funcs": 0,
+      "lastModified": "2026-12-13",
+      "commits": 2
+    },
+    "buildSrc/src/main/kotlin/ishou/IshouResources.kt": {
+      "exists": true,
+      "lines": 148,
+      "bytes": 7243,
+      "kb": 7,
+      "funcs": 7,
+      "lastModified": "2026-12-13",
+      "commits": 1
+    },
+    "core-network/build.gradle.kts": {
+      "exists": true,
+      "lines": 57,
+      "bytes": 1417,
+      "kb": 1,
+      "funcs": 0,
+      "lastModified": "2026-12-14",
+      "commits": 5
+    },
+    "core-network/src/main/kotlin/com/mryk814/androidkit/network/BaseUrlRule.kt": {
+      "exists": true,
+      "lines": 35,
+      "bytes": 1503,
+      "kb": 1,
+      "funcs": 1,
+      "lastModified": "2026-12-08",
+      "commits": 1
+    },
+    "core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt": {
+      "exists": true,
+      "lines": 111,
+      "bytes": 4384,
+      "kb": 4,
+      "funcs": 4,
+      "lastModified": "2026-12-10",
+      "commits": 2
+    },
+    "core-network/src/main/kotlin/com/mryk814/androidkit/network/KitHttpClient.kt": {
+      "exists": true,
+      "lines": 50,
+      "bytes": 2139,
+      "kb": 2,
+      "funcs": 1,
+      "lastModified": "2026-12-10",
+      "commits": 2
+    },
+    "core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt": {
+      "exists": true,
+      "lines": 71,
+      "bytes": 2960,
+      "kb": 3,
+      "funcs": 4,
+      "lastModified": "2026-12-08",
+      "commits": 1
+    },
+    "core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt": {
+      "exists": true,
+      "lines": 62,
+      "bytes": 2450,
+      "kb": 2,
+      "funcs": 7,
+      "lastModified": "2026-12-08",
+      "commits": 1
+    },
+    "core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt": {
+      "exists": true,
+      "lines": 186,
+      "bytes": 7747,
+      "kb": 8,
+      "funcs": 14,
+      "lastModified": "2026-12-10",
+      "commits": 2
+    },
+    "core-network/src/test/kotlin/com/mryk814/androidkit/network/NetworkErrorTest.kt": {
+      "exists": true,
+      "lines": 36,
+      "bytes": 1906,
+      "kb": 2,
+      "funcs": 2,
+      "lastModified": "2026-12-08",
+      "commits": 1
+    },
+    "core-sync/build.gradle.kts": {
+      "exists": true,
+      "lines": 91,
+      "bytes": 3140,
+      "kb": 3,
+      "funcs": 0,
+      "lastModified": "2026-12-14",
+      "commits": 5
+    },
+    "core-sync/okuri/MANIFEST": {
+      "exists": true,
+      "lines": 5,
+      "bytes": 302,
+      "kb": 1,
+      "funcs": null,
+      "lastModified": "2026-12-13",
+      "commits": 1
+    },
+    "core-sync/okuri/status.tsv": {
+      "exists": true,
+      "lines": 30,
+      "bytes": 1910,
+      "kb": 2,
+      "funcs": null,
+      "lastModified": "2026-12-13",
+      "commits": 1
+    },
+    "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt": {
+      "exists": true,
+      "lines": 73,
+      "bytes": 4547,
+      "kb": 4,
+      "funcs": 1,
+      "lastModified": "2026-12-13",
+      "commits": 2
+    },
+    "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt": {
+      "exists": true,
+      "lines": 107,
+      "bytes": 3863,
+      "kb": 4,
+      "funcs": 4,
+      "lastModified": "2026-12-08",
+      "commits": 1
+    },
+    "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/UuidV7.kt": {
+      "exists": true,
+      "lines": 33,
+      "bytes": 1374,
+      "kb": 1,
+      "funcs": 2,
+      "lastModified": "2026-12-08",
+      "commits": 1
+    },
+    "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt": {
+      "exists": true,
+      "lines": 94,
+      "bytes": 4634,
+      "kb": 5,
+      "funcs": 7,
+      "lastModified": "2026-12-13",
+      "commits": 1
+    },
+    "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt": {
+      "exists": true,
+      "lines": 71,
+      "bytes": 3502,
+      "kb": 3,
+      "funcs": 7,
+      "lastModified": "2026-12-13",
+      "commits": 2
+    },
+    "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/UuidV7Test.kt": {
+      "exists": true,
+      "lines": 32,
+      "bytes": 1024,
+      "kb": 1,
+      "funcs": 3,
+      "lastModified": "2026-12-08",
+      "commits": 1
+    },
+    "core-ui/build.gradle.kts": {
+      "exists": true,
+      "lines": 144,
+      "bytes": 5480,
+      "kb": 5,
+      "funcs": 0,
+      "lastModified": "2026-12-14",
+      "commits": 7
+    },
+    "core-ui/ishou/tokens.json": {
+      "exists": true,
+      "lines": 216,
+      "bytes": 5382,
+      "kb": 5,
+      "funcs": null,
+      "lastModified": "2026-12-10",
+      "commits": 2
+    },
+    "core-ui/ishou/upstream.properties": {
+      "exists": true,
+      "lines": 5,
+      "bytes": 146,
+      "kb": 1,
+      "funcs": null,
+      "lastModified": "2026-12-10",
+      "commits": 2
+    },
+    "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt": {
+      "exists": true,
+      "lines": 145,
+      "bytes": 5710,
+      "kb": 6,
+      "funcs": 1,
+      "lastModified": "2026-12-10",
+      "commits": 2
+    },
+    "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt": {
+      "exists": true,
+      "lines": 259,
+      "bytes": 9148,
+      "kb": 9,
+      "funcs": 5,
+      "lastModified": "2026-12-10",
+      "commits": 3
+    },
+    "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/RetryableErrorCard.kt": {
+      "exists": true,
+      "lines": 72,
+      "bytes": 2609,
+      "kb": 3,
+      "funcs": 1,
+      "lastModified": "2026-12-08",
+      "commits": 1
+    },
+    "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt": {
+      "exists": true,
+      "lines": 120,
+      "bytes": 4364,
+      "kb": 4,
+      "funcs": 2,
+      "lastModified": "2026-12-08",
+      "commits": 1
+    },
+    "core-ui/src/main/res/values-night/ishou_colors.xml": {
+      "exists": true,
+      "lines": 25,
+      "bytes": 1218,
+      "kb": 1,
+      "funcs": null,
+      "lastModified": "2026-12-13",
+      "commits": 1
+    },
+    "core-ui/src/main/res/values/ishou_colors.xml": {
+      "exists": true,
+      "lines": 31,
+      "bytes": 1535,
+      "kb": 1,
+      "funcs": null,
+      "lastModified": "2026-12-13",
+      "commits": 1
+    },
+    "core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouThemeTest.kt": {
+      "exists": true,
+      "lines": 34,
+      "bytes": 1175,
+      "kb": 1,
+      "funcs": 2,
+      "lastModified": "2026-12-10",
+      "commits": 2
+    },
+    "core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt": {
+      "exists": true,
+      "lines": 146,
+      "bytes": 6173,
+      "kb": 6,
+      "funcs": 9,
+      "lastModified": "2026-12-10",
+      "commits": 2
+    },
+    "docs/release-signing.md": {
+      "exists": true,
+      "lines": 74,
+      "bytes": 6144,
+      "kb": 6,
+      "funcs": null,
+      "lastModified": "2026-12-10",
+      "commits": 2
+    },
+    "gradle.properties": {
+      "exists": true,
+      "lines": 9,
+      "bytes": 263,
+      "kb": 1,
+      "funcs": null,
+      "lastModified": "2026-12-14",
+      "commits": 2
+    },
+    "settings.gradle.kts": {
+      "exists": true,
+      "lines": 21,
+      "bytes": 402,
+      "kb": 1,
+      "funcs": 0,
+      "lastModified": "2026-12-08",
+      "commits": 1
     }
   },
   "big_files": [
@@ -627,14 +1292,16 @@
         "isDark",
         "IshouTheme"
       ],
-      "role": "紙と墨と印の配色トークン定義（Washi/Aizome/Sumi）と Compose テーマ本体"
+      "role": "紙と墨と印の配色トークン定義（Washi/Aizome/Sumi）と Compose テーマ本体",
+      "commits": 3,
+      "lastModified": "2026-12-10"
     },
     {
       "nodeId": "core-network",
       "zone": "domain",
       "path": "core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt",
       "lines": 186,
-      "kb": 7,
+      "kb": 8,
       "funcs": 14,
       "samples": [
         "start",
@@ -643,7 +1310,9 @@
         "checker",
         "ok"
       ],
-      "role": "MockWebServer による2段階疎通・CF Access 302転送・タイムアウトの検証"
+      "role": "MockWebServer による2段階疎通・CF Access 302転送・タイムアウトの検証",
+      "commits": 2,
+      "lastModified": "2026-12-10"
     },
     {
       "nodeId": "ishou-codegen",
@@ -659,7 +1328,9 @@
         "colors",
         "xml"
       ],
-      "role": "tokens.json から values*/ishou_colors.xml を生成・検証する型付き Gradle タスク"
+      "role": "tokens.json から values*/ishou_colors.xml を生成・検証する型付き Gradle タスク",
+      "commits": 1,
+      "lastModified": "2026-12-13"
     },
     {
       "nodeId": "core-ui",
@@ -675,19 +1346,23 @@
         "assertFollows",
         "hexString"
       ],
-      "role": "tokens.json の写しと IshouTheme.kt の色値・未マップ項目を照合するテスト"
+      "role": "tokens.json の写しと IshouTheme.kt の色値・未マップ項目を照合するテスト",
+      "commits": 2,
+      "lastModified": "2026-12-10"
     },
     {
       "nodeId": "core-ui",
       "zone": "domain",
       "path": "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt",
       "lines": 145,
-      "kb": 5,
+      "kb": 6,
       "funcs": 1,
       "samples": [
         "ConnectionDiagnosticsSection"
       ],
-      "role": "設定画面向けの2段階疎通診断セクションUI"
+      "role": "設定画面向けの2段階疎通診断セクションUI",
+      "commits": 2,
+      "lastModified": "2026-12-10"
     },
     {
       "nodeId": "core-ui",
@@ -697,7 +1372,9 @@
       "kb": 5,
       "funcs": 0,
       "samples": [],
-      "role": "core-ui 定義・kotoba 同期/照合タスク・preBuild の XML 鮮度検査・Maven 公開設定"
+      "role": "core-ui 定義・kotoba 同期/照合タスク・preBuild の XML 鮮度検査・Maven 公開設定",
+      "commits": 7,
+      "lastModified": "2026-12-14"
     },
     {
       "nodeId": "core-ui",
@@ -710,7 +1387,9 @@
         "OfflineStatusBanner",
         "UnsentOutboxBanner"
       ],
-      "role": "OfflineStatusBanner と UnsentOutboxBanner（実アプリ検証待ち #3）"
+      "role": "OfflineStatusBanner と UnsentOutboxBanner（実アプリ検証待ち #3）",
+      "commits": 1,
+      "lastModified": "2026-12-08"
     },
     {
       "nodeId": "core-network",
@@ -725,7 +1404,9 @@
         "sameOrigin",
         "applyExtraHeaders"
       ],
-      "role": "/healthz→認証の2段階疎通チェッカー（別ホスト302転送をUnauthorized判定）"
+      "role": "/healthz→認証の2段階疎通チェッカー（別ホスト302転送をUnauthorized判定）",
+      "commits": 2,
+      "lastModified": "2026-12-10"
     },
     {
       "nodeId": "core-sync",
@@ -738,14 +1419,16 @@
         "buildRequest",
         "enqueue"
       ],
-      "role": "WorkManager による接続待ち・指数バックオフ付き Outbox 再送登録"
+      "role": "WorkManager による接続待ち・指数バックオフ付き Outbox 再送登録",
+      "commits": 1,
+      "lastModified": "2026-12-08"
     },
     {
       "nodeId": "core-sync",
       "zone": "domain",
       "path": "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt",
       "lines": 94,
-      "kb": 4,
+      "kb": 5,
       "funcs": 7,
       "samples": [
         "rows",
@@ -754,7 +1437,9 @@
         "everyDefaultRowMatchesTheTable",
         "ownMarkRowLetsTheAppAnswerWin"
       ],
-      "role": "okuri/status.tsv 全行と MANIFEST SHA-256 を OutboxPolicy.classify と照合"
+      "role": "okuri/status.tsv 全行と MANIFEST SHA-256 を OutboxPolicy.classify と照合",
+      "commits": 1,
+      "lastModified": "2026-12-13"
     },
     {
       "nodeId": "core-sync",
@@ -764,7 +1449,9 @@
       "kb": 3,
       "funcs": 0,
       "samples": [],
-      "role": "core-sync の Android ライブラリ定義・checkOkuriUpstream タスク・Maven 公開設定"
+      "role": "core-sync の Android ライブラリ定義・checkOkuriUpstream タスク・Maven 公開設定",
+      "commits": 5,
+      "lastModified": "2026-12-14"
     },
     {
       "nodeId": "build-logic",
@@ -780,7 +1467,9 @@
         "missingMessage",
         "isReleasePackagingTask"
       ],
-      "role": "androidkit.signing.<app>.* の4プロパティ解決と不足時メッセージ生成"
+      "role": "androidkit.signing.<app>.* の4プロパティ解決と不足時メッセージ生成",
+      "commits": 1,
+      "lastModified": "2026-12-10"
     },
     {
       "nodeId": "build-logic",
@@ -796,7 +1485,9 @@
         "doesNotReadAnotherAppsValues",
         "resolvesRelativeStoreFileFromRootProject"
       ],
-      "role": "プロパティ解決・空白トリム・相対パス基準・他アプリ非干渉の単体テスト"
+      "role": "プロパティ解決・空白トリム・相対パス基準・他アプリ非干渉の単体テスト",
+      "commits": 1,
+      "lastModified": "2026-12-10"
     },
     {
       "nodeId": "core-sync",
@@ -808,19 +1499,23 @@
       "samples": [
         "classify"
       ],
-      "role": "kotoba/okuri/status.tsv に従う送出結果の3分類と appVerdict 優先ルール"
+      "role": "kotoba/okuri/status.tsv に従う送出結果の3分類と appVerdict 優先ルール",
+      "commits": 2,
+      "lastModified": "2026-12-13"
     },
     {
       "nodeId": "core-ui",
       "zone": "domain",
       "path": "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/RetryableErrorCard.kt",
       "lines": 72,
-      "kb": 2,
+      "kb": 3,
       "funcs": 1,
       "samples": [
         "RetryableErrorCard"
       ],
-      "role": "再試行ボタン付きの共通エラーカード（MaterialTheme 準拠）"
+      "role": "再試行ボタン付きの共通エラーカード（MaterialTheme 準拠）",
+      "commits": 1,
+      "lastModified": "2026-12-08"
     },
     {
       "nodeId": "core-network",
@@ -835,7 +1530,9 @@
         "decrypt",
         "encodeBase64"
       ],
-      "role": "Android Keystore（AES-GCM 256bit）による API トークンの暗号化・復号"
+      "role": "Android Keystore（AES-GCM 256bit）による API トークンの暗号化・復号",
+      "commits": 1,
+      "lastModified": "2026-12-08"
     },
     {
       "nodeId": "core-sync",
@@ -851,7 +1548,9 @@
         "keepsForFixOnRedirects",
         "failsNonBlockingOnRefused4xxAndMarks409Conflict"
       ],
-      "role": "HTTP ステータス別・リダイレクト・409 競合の分類単体テスト"
+      "role": "HTTP ステータス別・リダイレクト・409 競合の分類単体テスト",
+      "commits": 2,
+      "lastModified": "2026-12-13"
     },
     {
       "nodeId": "build-logic",
@@ -863,7 +1562,9 @@
       "samples": [
         "apply"
       ],
-      "role": "AGP finalizeDsl へ release 署名設定を適用し不足時のみ梱包タスクを停止"
+      "role": "AGP finalizeDsl へ release 署名設定を適用し不足時のみ梱包タスクを停止",
+      "commits": 1,
+      "lastModified": "2026-12-10"
     },
     {
       "nodeId": "core-network",
@@ -879,7 +1580,9 @@
         "rejectsQueryOrFragment",
         "rejectsCleartextHttpInRelease"
       ],
-      "role": "Tailscale HTTPS 強制と debug 限定 loopback 許可の単体テスト"
+      "role": "Tailscale HTTPS 強制と debug 限定 loopback 許可の単体テスト",
+      "commits": 1,
+      "lastModified": "2026-12-08"
     },
     {
       "nodeId": "core-network",
@@ -892,10 +1595,212 @@
         "fromThrowable",
         "fromHttpStatus"
       ],
-      "role": "Offline/Timeout/Unauthorized/ClientError/ServerError/Unknown の統一分類"
+      "role": "Offline/Timeout/Unauthorized/ClientError/ServerError/Unknown の統一分類",
+      "commits": 1,
+      "lastModified": "2026-12-08"
     }
   ],
   "baseline": null,
   "missing_refs": [],
-  "previous": null
+  "previous": {
+    "captured_at": "2026-12-15",
+    "commit": "16020dd",
+    "summary": {
+      "nodes": 13,
+      "active_nodes": 13,
+      "dead_nodes": 0,
+      "links": 18,
+      "bypass_links": 0,
+      "missing_links": 1,
+      "dead_links": 0,
+      "bypass_keys": [],
+      "missing_keys": [
+        "consumer-apps->build-logic:署名プラグイン未移行(0アプリ)"
+      ],
+      "stale_nodes": 0,
+      "inferred_items": 8,
+      "missing_refs": 0,
+      "golden_total": 3,
+      "golden_healthy": 2,
+      "golden_detour": 1,
+      "golden_broken": 0,
+      "baseline_hits": 0,
+      "baseline_rules": {},
+      "top_files": {
+        "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt": {
+          "lines": 259,
+          "funcs": 5
+        },
+        "core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt": {
+          "lines": 186,
+          "funcs": 14
+        },
+        "buildSrc/src/main/kotlin/ishou/IshouResources.kt": {
+          "lines": 148,
+          "funcs": 7
+        },
+        "core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt": {
+          "lines": 146,
+          "funcs": 9
+        },
+        "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/ConnectionDiagnosticsSection.kt": {
+          "lines": 145,
+          "funcs": 1
+        },
+        "core-ui/build.gradle.kts": {
+          "lines": 144,
+          "funcs": 0
+        },
+        "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt": {
+          "lines": 120,
+          "funcs": 2
+        },
+        "core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt": {
+          "lines": 111,
+          "funcs": 4
+        },
+        "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt": {
+          "lines": 107,
+          "funcs": 4
+        },
+        "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt": {
+          "lines": 94,
+          "funcs": 7
+        },
+        "core-sync/build.gradle.kts": {
+          "lines": 91,
+          "funcs": 0
+        },
+        "build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt": {
+          "lines": 87,
+          "funcs": 5
+        },
+        "build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt": {
+          "lines": 81,
+          "funcs": 8
+        },
+        "core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxPolicy.kt": {
+          "lines": 73,
+          "funcs": 1
+        },
+        "core-ui/src/main/kotlin/com/mryk814/androidkit/ui/RetryableErrorCard.kt": {
+          "lines": 72,
+          "funcs": 1
+        },
+        "core-network/src/main/kotlin/com/mryk814/androidkit/network/TokenCipher.kt": {
+          "lines": 71,
+          "funcs": 4
+        },
+        "core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt": {
+          "lines": 71,
+          "funcs": 7
+        },
+        "build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt": {
+          "lines": 70,
+          "funcs": 1
+        },
+        "core-network/src/test/kotlin/com/mryk814/androidkit/network/BaseUrlRuleTest.kt": {
+          "lines": 62,
+          "funcs": 7
+        },
+        "core-network/src/main/kotlin/com/mryk814/androidkit/network/NetworkError.kt": {
+          "lines": 59,
+          "funcs": 2
+        }
+      }
+    },
+    "nodes": {
+      "consumer-apps": {
+        "fileCount": 2,
+        "totalLines": 35,
+        "totalFuncs": 0,
+        "stale": false,
+        "lastModified": "2026-12-14"
+      },
+      "dev-cli": {
+        "fileCount": 0,
+        "totalLines": 0,
+        "totalFuncs": 0,
+        "stale": false,
+        "lastModified": "2026-12-14"
+      },
+      "ci-gate": {
+        "fileCount": 0,
+        "totalLines": 0,
+        "totalFuncs": 0,
+        "stale": false,
+        "lastModified": "2026-12-14"
+      },
+      "build-logic": {
+        "fileCount": 5,
+        "totalLines": 305,
+        "totalFuncs": 14,
+        "stale": false,
+        "lastModified": "2026-12-14"
+      },
+      "core-network": {
+        "fileCount": 10,
+        "totalLines": 689,
+        "totalFuncs": 36,
+        "stale": false,
+        "lastModified": "2026-12-14"
+      },
+      "core-sync": {
+        "fileCount": 7,
+        "totalLines": 501,
+        "totalFuncs": 24,
+        "stale": false,
+        "lastModified": "2026-12-14"
+      },
+      "core-ui": {
+        "fileCount": 8,
+        "totalLines": 946,
+        "totalFuncs": 20,
+        "stale": false,
+        "lastModified": "2026-12-14"
+      },
+      "ishou-codegen": {
+        "fileCount": 3,
+        "totalLines": 163,
+        "totalFuncs": 7,
+        "stale": false,
+        "lastModified": "2026-12-13"
+      },
+      "kotoba-upstream": {
+        "fileCount": 0,
+        "totalLines": 0,
+        "totalFuncs": 0,
+        "stale": false,
+        "lastModified": "2026-12-10"
+      },
+      "local-copies": {
+        "fileCount": 0,
+        "totalLines": 0,
+        "totalFuncs": 0,
+        "stale": false,
+        "lastModified": "2026-12-13"
+      },
+      "generated-res": {
+        "fileCount": 0,
+        "totalLines": 0,
+        "totalFuncs": 0,
+        "stale": false,
+        "lastModified": "2026-12-13"
+      },
+      "github-packages": {
+        "fileCount": 1,
+        "totalLines": 57,
+        "totalFuncs": 0,
+        "stale": false,
+        "lastModified": "2026-12-14"
+      },
+      "android-keystore": {
+        "fileCount": 0,
+        "totalLines": 0,
+        "totalFuncs": 0,
+        "stale": false,
+        "lastModified": "2026-12-10"
+      }
+    }
+  }
 }
