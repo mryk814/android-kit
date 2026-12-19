@@ -170,7 +170,7 @@ nodes:
       core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt: "WorkManager による接続待ち・指数バックオフ付き Outbox 再送登録"
       core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt: "okuri/status.tsv 全行と MANIFEST SHA-256 を OutboxPolicy.classify と照合"
       core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTest.kt: "HTTP ステータス別・リダイレクト・409 競合の分類単体テスト"
-      core-sync/build.gradle.kts: "core-sync の Android ライブラリ定義・checkOkuriUpstream タスク・Maven 公開設定"
+      core-sync/build.gradle.kts: "core-sync の Android ライブラリ定義・syncOkuri/checkOkuriUpstream タスク・Maven 公開設定"
     refs:
       issues: [3]
       files:
@@ -281,7 +281,7 @@ nodes:
       okuri は MANIFEST の SHA-256 で手編集による改変を検知する。
     data_chips: [ishou/tokens.json, okuri/status.tsv, okuri/MANIFEST]
     file_notes:
-      core-ui/ishou/tokens.json: "kotoba/ishou/tokens.json の写し（syncIshouTokens で更新・手編集禁止）"
+      core-ui/ishou/tokens.json: "kotoba/ishou/tokens.json の写し（syncKotoba で更新・手編集禁止）"
     refs:
       files:
         - core-ui/ishou/tokens.json
@@ -436,7 +436,7 @@ links:
     to: kotoba-upstream
     intent: read
     label: gh認証で正本と照合・同期
-    note: syncIshouTokens / checkIshouTokensUpstream / checkOkuriUpstream（--no-configuration-cache）
+    note: syncKotoba / checkKotobaUpstream（--no-configuration-cache）
     refs:
       files: [AGENTS.md, core-ui/build.gradle.kts, core-sync/build.gradle.kts]
     verified_at: 2026-12-15
@@ -446,9 +446,9 @@ links:
     to: local-copies
     intent: write
     label: 正本の写しを更新する
-    note: syncIshouTokens または kotoba-copy -set okuri で写し直し
+    note: syncKotoba で tokens.json と okuri/status.tsv を写し直し、色リソースも作り直す
     refs:
-      files: [README.md, core-ui/build.gradle.kts]
+      files: [README.md, build.gradle.kts, core-ui/build.gradle.kts, core-sync/build.gradle.kts]
     verified_at: 2026-12-15
     confidence: code
 
@@ -556,7 +556,7 @@ data_shelves:
     origin:
       - { by: kotoba-upstream, how: kotoba の tokens.css から export-tokens.cjs で生成 }
     used_by:
-      - { by: dev-cli, how: syncIshouTokens / checkIshouTokensUpstream で写し同期・照合 }
+      - { by: dev-cli, how: syncKotoba / checkKotobaUpstream で写し同期・照合 }
       - { by: ci-gate, how: kotoba-upstream.yml が毎朝 main と差分比較 }
     lifecycle:
       backup: GitHub private リポジトリ（mryk814/kotoba）でバージョン管理
@@ -579,7 +579,7 @@ data_shelves:
     origin:
       - { by: kotoba-upstream, how: 全アプリ共通の送出失敗3分類規約として管理 }
     used_by:
-      - { by: dev-cli, how: kotoba-copy -set okuri で core-sync/okuri へ写し直し }
+      - { by: dev-cli, how: syncKotoba（syncOkuri）で core-sync/okuri へ写し直し }
       - { by: ci-gate, how: kotoba-upstream.yml が毎朝 main と差分比較 }
     lifecycle:
       backup: GitHub private リポジトリ（mryk814/kotoba）でバージョン管理
@@ -596,12 +596,12 @@ data_shelves:
     title: 意匠トークン写し（core-ui/ishou/tokens.json）
     kind: derived
     derived_from: [shelf-kotoba-tokens]
-    owner: syncIshouTokens タスクのみ更新（手編集禁止）
+    owner: syncKotoba（syncIshouTokens）タスクのみ更新（手編集禁止）
     owner_tone: ok
     sample: "light / dark 配色 JSON と upstream.properties 参照先"
     tables: [core-ui/ishou/tokens.json, core-ui/ishou/upstream.properties]
     origin:
-      - { by: dev-cli, how: "./gradlew --no-configuration-cache :core-ui:syncIshouTokens で正本から取得" }
+      - { by: dev-cli, how: "./gradlew --no-configuration-cache :syncKotoba で正本から取得" }
     used_by:
       - { by: ishou-codegen, how: GenerateIshouResources / CheckIshouResources の入力 }
       - { by: core-ui, how: IshouTokensSyncTest が IshouTheme.kt との一致を検証 }
@@ -620,12 +620,12 @@ data_shelves:
     title: 送出分類表写し（core-sync/okuri）
     kind: derived
     derived_from: [shelf-kotoba-okuri]
-    owner: kotoba-copy のみ更新（MANIFEST SHA-256 で保護）
+    owner: syncKotoba（syncOkuri）のみ更新（MANIFEST SHA-256 で保護）
     owner_tone: ok
     sample: "status.tsv（29行）＋ MANIFEST（commit SHA と status.tsv の SHA-256）"
     tables: [core-sync/okuri/status.tsv, core-sync/okuri/MANIFEST]
     origin:
-      - { by: dev-cli, how: "kotoba の go run ./cmd/kotoba-copy -set okuri で複製" }
+      - { by: dev-cli, how: "./gradlew --no-configuration-cache :syncKotoba で複製" }
     used_by:
       - { by: core-sync, how: OutboxPolicyTableTest が全行で OutboxPolicy.classify を検証 }
     lifecycle:
@@ -751,7 +751,7 @@ journeys:
         what: 毎朝 6:17 JST の kotoba-upstream.yml または手元 check タスクが差分を落とす
       - node: local-copies
         title: tokens.json / okuri の写しを更新
-        what: syncIshouTokens または kotoba-copy -set okuri で正本から写し直す
+        what: syncKotoba で正本から写し直す
       - node: ishou-codegen
         title: Android 色リソース XML を再生成
         what: generateIshouResources で昼夜の ishou_colors.xml を作り直す
@@ -827,7 +827,7 @@ boundaries:
     title: 正本（kotoba）→ 写し → 生成物の片方向境界
     summary: 色と送出失敗3分類の正本は private な mryk814/kotoba に置き、android-kit 内の写しと XML は手編集禁止
     items:
-      - "core-ui/ishou/tokens.json と core-sync/okuri/status.tsv は同期タスク・kotoba-copy 経由でのみ更新する"
+      - "core-ui/ishou/tokens.json と core-sync/okuri/status.tsv は :syncKotoba（tokens は syncIshouTokens、okuri は syncOkuri）経由でのみ更新する"
       - "res/values*/ishou_colors.xml は buildSrc の GenerateIshouResources が生成し、CheckIshouResources が preBuild 前に鮮度を強制する"
       - "利用側アプリは色を自前へ手写しせず、:core-ui の IshouTheme または @color/ishou_* を直接参照する"
     refs:

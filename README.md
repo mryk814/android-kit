@@ -29,21 +29,24 @@
 - `IshouLabels`: 「未送信」「届いた」「受け取られなかった」「送り直す」「つながらない」等の共通語彙定数
 - `OfflineStatusBanner` / `UnsentOutboxBanner` / `RetryableErrorCard` / `ConnectionDiagnosticsSection`
 
-### 意匠トークン（`kotoba/ishou/tokens.json`）を写し直す
+### kotoba の正本（tokens.json・okuri/status.tsv）を写し直す
 
-色と用語の正本は kotoba の `ishou/tokens.json`。`core-ui/ishou/tokens.json` がその写しで、写し元は `core-ui/ishou/upstream.properties`（`ref` は kotoba の `main`）。
+色と用語の正本は kotoba の `ishou/tokens.json`、送れなかった理由の分け方の表の正本は kotoba の `okuri/status.tsv`。`core-ui/ishou/tokens.json` と `core-sync/okuri/`（`status.tsv` と `MANIFEST`）がその写しで、`tokens.json` の写し元は `core-ui/ishou/upstream.properties`（`ref` は kotoba の `main`）。
 
 ```bash
-./gradlew --no-configuration-cache :core-ui:checkIshouTokensUpstream  # gh の認証が要る
-./gradlew --no-configuration-cache :core-ui:syncIshouTokens           # 正本から写し直す
-./gradlew :core-ui:generateIshouResources    # 写しから色のリソース（res/values*/ishou_colors.xml）を作り直す
-./gradlew :core-ui:testDebugUnitTest          # 写しと Kotlin の食い違いを IshouTokensSyncTest が列挙する
+./gradlew --no-configuration-cache :syncKotoba              # 両方の写しを正本から写し直し、色リソース（res/values*/ishou_colors.xml）も作り直す（gh の認証が要る）
+./gradlew --configuration-cache testDebugUnitTest assembleDebug lintDebug  # 写しと Kotlin・生成物の食い違いを検査する
+./gradlew --no-configuration-cache :checkKotobaUpstream     # kotoba main と両方の写しが同じかだけを見る（gh の認証が要る）
 ```
 
-- 写し直した後に落ちたテストが、直す場所を `--color-ink: 正本は #..., Kotlin は #...` の形で示す。`IshouTheme.kt` の値を直す。
-- 正本に新しいトークンが増えると「Kotlin に対応先が無い」で落ちる。`IshouColors` に足すか、テストの `notMapped` に写さない理由を書く。
-- 正本の修正を待つ間だけ違えておく夜の値は、テストの `knownDarkDeviations` に置く。正本が直って一致すると「knownDeviations から外す」で落ちる。
-- 色のリソース（`core-ui/src/main/res/values/ishou_colors.xml` と `values-night/`）は写しから作った物で、手で直さない。作り直し忘れは `checkIshouResources` が `preBuild` の前に落とす（CI・publish・アプリの複合ビルドのどれでも）。kotoba の `tokens.css` に寸法のトークンは無いので、作るのは色だけ。
+- 写し直した後に落ちた試験が、直す場所を示す。`IshouTokensSyncTest` は `--color-ink: 正本は #..., Kotlin は #...` の形で `IshouTheme.kt` の値を示し、`OutboxPolicyTableTest` は表の知らない行やずれた分類を `OutboxPolicy.classify` で示す。
+- トークン側:
+  - 正本に新しいトークンが増えると「Kotlin に対応先が無い」で落ちる。`IshouColors` に足すか、テストの `notMapped` に写さない理由を書く。
+  - 正本の修正を待つ間だけ違えておく夜の値は、テストの `knownDarkDeviations` に置く。正本が直って一致すると「knownDeviations から外す」で落ちる。
+  - 色のリソース（`core-ui/src/main/res/values/ishou_colors.xml` と `values-night/`）は写しから作った物で、手で直さない。作り直し忘れは `checkIshouResources` が `preBuild` の前に落とす（CI・publish・アプリの複合ビルドのどれでも）。kotoba の `tokens.css` に寸法のトークンは無いので、作るのは色だけ。
+- 送れなかった理由の表側:
+  - 表に新しい返事や分け方が増えると、`OutboxPolicyTableTest` が「知らない」で落ちる。`OutboxPolicy.classify` と試験の対応に足す。
+  - 写しは手で直さない（`MANIFEST` の sha256 と合わないと落ちる）。
 - CI は正本（private の kotoba）を読めないので、写しと Kotlin の食い違いだけを見る。正本との比較は手元か、下の「kotoba との照合」のワークフローで行う。
 
 ### アプリで色を使う（手で写さない）
@@ -56,24 +59,9 @@
 4. アプリの手写しの共通色（`colors.xml` の同じ値、`Color(0xFF...)`）を消す。アプリ固有の色（irodori の暗い配色、awai-iro など）は残してよい。
 5. kotoba が変わったら、android-kit を写し直して版を出し、アプリの `androidKitVersion` を上げる。手元の複合ビルド（隣の `android-kit` の clone）では、版に関わらず android-kit の main の色が当たる。
 
-### 送れなかった理由の表（`kotoba/okuri/status.tsv`）を写し直す
-
-`core-sync/okuri/` が kotoba の表の写し（`status.tsv` と `MANIFEST`）。写すのは kotoba の `kotoba-copy`。
-
-```bash
-# kotoba の clone の一番上で
-go run ./cmd/kotoba-copy -set okuri -to ../android-kit/core-sync/okuri
-# android-kit で
-./gradlew :core-sync:testDebugUnitTest   # OutboxPolicyTableTest が表の全行で OutboxPolicy.classify を照合する
-./gradlew --no-configuration-cache :core-sync:checkOkuriUpstream  # gh の認証が要る
-```
-
-- 表に新しい返事や分け方が増えると、`OutboxPolicyTableTest` が「知らない」で落ちる。`OutboxPolicy.classify` と試験の対応に足す。
-- 写しは手で直さない（`MANIFEST` の sha256 と合わないと落ちる）。
-
 ### kotoba との照合（`kotoba-upstream.yml`）
 
-上の2つの写しが kotoba main と同じかを、main への push・毎朝の定時・手動で流す。落ちたら、上の手順で写し直す。
+`:checkKotobaUpstream` と同じ検査（上の2つの写しが kotoba main と同じか）を、main への push・毎朝の定時・手動で流す。落ちたら、上のように `:syncKotoba` で写し直す。
 
 - 初めに一度だけ、本人が secret `KOTOBA_READ_TOKEN` を足す：GitHub の Settings → Developer settings → Fine-grained tokens で、Repository access を `mryk814/kotoba` だけ、Permissions を Contents: Read-only にして作り、android-kit の Settings → Secrets and variables → Actions に置く。無いとこのワークフローは落ちる（黙って通さない）。
 

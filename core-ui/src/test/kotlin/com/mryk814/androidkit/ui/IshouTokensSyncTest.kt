@@ -17,7 +17,7 @@ import java.lang.reflect.Modifier
  * core-ui/ishou/tokens.json（kotoba の正本の写し）と Kotlin 側の色・用語の食い違いを落とす。
  *
  * 正本に新しいトークンが増えた時も、対応先か「写さない理由」を書くまで落ちる。
- * 写しの更新は `./gradlew :core-ui:syncIshouTokens`、正本との差だけ見るなら `checkIshouTokensUpstream`。
+ * 写しの更新は `./gradlew --no-configuration-cache :syncKotoba`、正本との差だけ見るなら `:checkKotobaUpstream`。
  */
 class IshouTokensSyncTest {
 

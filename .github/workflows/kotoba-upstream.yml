@@ -3,6 +3,7 @@ name: kotoba との照合
 # kotoba（private）から写した物（core-ui/ishou/tokens.json・core-sync/okuri/status.tsv）が、kotoba main と同じかを見る。
 # kotoba が変わっても android-kit には push が来ないので、毎日の定時でも流し、写し忘れを落ちる形で知らせる
 # （定時の失敗は GitHub がメールで知らせる）。ci.yml と同じく、fork の PR のコードは走らせない。
+# 手元の :checkKotobaUpstream と同じ検査で、写し直しは ./gradlew --no-configuration-cache :syncKotoba。
 #
 # kotoba を読むには、リポジトリの secret `KOTOBA_READ_TOKEN`（mryk814/kotoba の Contents: Read だけの
 # fine-grained token）が要る。無ければ黙って通さずに落ちる。ランナーの PC の gh のログインは使わない。
@@ -41,4 +42,4 @@ jobs:
             throw "secret KOTOBA_READ_TOKEN が無い。README の「kotoba との照合」の手順で足す。"
           }
           # 正本を毎回読み直す照合は configuration cache の対象外にする。
-          ./gradlew.bat --no-daemon --no-configuration-cache :core-ui:checkIshouTokensUpstream :core-sync:checkOkuriUpstream
+          ./gradlew.bat --no-daemon --no-configuration-cache :checkKotobaUpstream
