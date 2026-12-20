@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repo": "mryk814/android-kit",
   "captured_at": "2026-12-20",
-  "commit": "999f9e1",
+  "commit": "b04d659",
   "summary": {
     "nodes": 13,
     "active_nodes": 13,
@@ -44,7 +44,7 @@
       "ci-gate->github-packages:write:AARとプラグインを公開・検証",
       "ci-gate->ishou-codegen:ask:preBuild前にXML整合を検査",
       "ci-gate->kotoba-upstream:read:毎朝6:17に正本差分を照合",
-      "consumer-apps->build-logic:missing:署名プラグイン未移行(0アプリ)",
+      "consumer-apps->build-logic:missing:署名プラグイン未移行(5アプリ)",
       "consumer-apps->core-network:read:通信・疎通部品を呼ぶ",
       "consumer-apps->core-sync:read:Outbox・UUIDv7を使う",
       "consumer-apps->core-ui:read:テーマ・診断UIを使う",
@@ -64,9 +64,9 @@
     "dead_links": 0,
     "bypass_keys": [],
     "missing_keys": [
-      "consumer-apps->build-logic:署名プラグイン未移行(0アプリ)"
+      "consumer-apps->build-logic:署名プラグイン未移行(5アプリ)"
     ],
-    "stale_nodes": 8,
+    "stale_nodes": 6,
     "inferred_items": 8,
     "missing_refs": 0,
     "golden_total": 3,
@@ -167,7 +167,7 @@
       "lastModified": "2026-12-20",
       "commits": 4,
       "changeWindowCommits": 300,
-      "stale": true,
+      "stale": false,
       "missingPaths": [],
       "maxFile": {
         "path": "build.gradle.kts",
@@ -233,7 +233,7 @@
       "lastModified": "2026-12-20",
       "commits": 5,
       "changeWindowCommits": 300,
-      "stale": true,
+      "stale": false,
       "missingPaths": [],
       "maxFile": {
         "path": "build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPluginTestKitTest.kt",
@@ -1266,6 +1266,15 @@
       "lastModified": "2026-12-20",
       "commits": 3
     },
+    "docs/app-ledger.md": {
+      "exists": true,
+      "lines": 20,
+      "bytes": 1744,
+      "kb": 2,
+      "funcs": null,
+      "lastModified": null,
+      "commits": 0
+    },
     "docs/release-signing.md": {
       "exists": true,
       "lines": 74,
@@ -1616,8 +1625,8 @@
   "baseline": null,
   "missing_refs": [],
   "previous": {
-    "captured_at": "2026-12-19",
-    "commit": "d06569b",
+    "captured_at": "2026-12-20",
+    "commit": "999f9e1",
     "summary": {
       "nodes": 13,
       "active_nodes": 13,
@@ -1681,7 +1690,7 @@
       "missing_keys": [
         "consumer-apps->build-logic:署名プラグイン未移行(0アプリ)"
       ],
-      "stale_nodes": 6,
+      "stale_nodes": 8,
       "inferred_items": 8,
       "missing_refs": 0,
       "golden_total": 3,
@@ -1834,15 +1843,15 @@
         "fileCount": 0,
         "totalLines": 0,
         "totalFuncs": 0,
-        "stale": false,
-        "lastModified": "2026-12-10"
+        "stale": true,
+        "lastModified": "2026-12-20"
       },
       "local-copies": {
         "fileCount": 0,
         "totalLines": 0,
         "totalFuncs": 0,
-        "stale": false,
-        "lastModified": "2026-12-13"
+        "stale": true,
+        "lastModified": "2026-12-20"
       },
       "generated-res": {
         "fileCount": 0,

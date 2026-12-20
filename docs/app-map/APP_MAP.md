@@ -3,11 +3,11 @@
 
 > インタラクティブな見取り図は `docs/app-map/app-map.html`、標準の Mermaid 設計図（構成図・DFD・ER図・シーケンス図）は [DIAGRAMS.md](DIAGRAMS.md)。ここはスマホ・AI 向けのテキスト要約。正本は `docs/app-map/map.yaml`。
 
-リポジトリ: `mryk814/android-kit` ・ 計測日: 2026-12-20 (`999f9e1`) ・ 箱 13・線 18（迂回 0・途切れ 1）
+リポジトリ: `mryk814/android-kit` ・ 計測日: 2026-12-20 (`b04d659`) ・ 箱 13・線 18（迂回 0・途切れ 1）
 
 ## 前回からの差分
 
-比較対象: 2026-12-19 (`d06569b`)
+比較対象: 2026-12-20 (`999f9e1`)
 
 - 迂回（bypass）: 0 本（0）
 - 途切れ（missing）: 1 本（0）
@@ -17,7 +17,7 @@
 ## いま気にすること
 
 - **迂回・ルール違反 (0)**: なし
-- **途切れ・未開通 (1)**: 利用側 Android アプリ群 → 署名プラグイン未移行(0アプリ)
+- **途切れ・未開通 (1)**: 利用側 Android アプリ群 → 署名プラグイン未移行(5アプリ)
 - **肥大ファイル（上位） (20)**: IshouTheme.kt（259行 / 5関数）、ReleaseSigningPluginTestKitTest.kt（244行 / 11関数）、ConnectionCheckerTest.kt（186行 / 14関数）、IshouResources.kt（148行 / 7関数）
 - **鮮度・推測・枯れ (3)**: \[推測\] 正本 mryk814/kotoba（外部）（確認から 5 日）、\[推測\] GitHub Packages（Maven）（確認から 5 日）
 
@@ -36,7 +36,7 @@
 | v\* タグで共通ライブラリを公開しアプリ CI へ届ける | ゴールデン | [健全] | — |
 | kotoba の意匠・送出規約の変更を取り込む | ゴールデン | [健全] | — |
 | オフライン書き込みを Outbox 再送し疎通・失敗を診断する | ゴールデン | [迂回あり] | 3. 2段階疎通チェックと暗号化トークンで通信: 本物の Cloudflare Access での実戦検証が awai#231 待ちで保留中（#3） / 4. 未送信バナーと診断セクションで本人へ通知: UnsentOutboxBanner の実アプリ画面での見た目・件数表示確認が未完了（#3） |
-| 全アプリのリリース署名を 1 方式へ移行する | 補助 | **[途切れ]** | 1. 利用側アプリへ署名プラグインを適用: 途切れ (5 アプリ（nemorium / awai / tasken / yamabiko / teqtek）すべて未移行（#1・#3）) / consumer-apps → build-logic: 途切れ (署名プラグイン未移行(0アプリ)) |
+| 全アプリのリリース署名を 1 方式へ移行する | 補助 | **[途切れ]** | 1. 利用側アプリへ署名プラグインを適用: 途切れ (kokokana 以外の5アプリ（teqtek / irodori / yamabiko / nemorium / awai）が未移行（tasuken は 2026-12-19 アーカイブ済み）（#1・#3）) / consumer-apps → build-logic: 途切れ (署名プラグイン未移行(5アプリ)) |
 
 ## 構成（層ごとの見取り図）
 
@@ -44,7 +44,7 @@
 
 | 箱 | 要約 | 実測（ファイル / 行 / 最大 / 更新日 / 変更頻度） | 鮮度・確からしさ | 根拠 |
 |---|---|---|---|---|
-| 利用側 Android アプリ群（スマホ） | teqtek・irodori・yamabiko・nemorium・awai・tasuken が AAR とプラグインを参照 | 2 files / 104行 / 最大 83行 / 更新 2026-12-20 / 変更 4回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `README.md` (133行 / 更新 2026-12-20 / 変更 11回), `settings.gradle.kts` (21行 / 更新 2026-12-08 / 変更 1回), `build.gradle.kts` (83行 / 更新 2026-12-20 / 変更 4回) |
+| 利用側 Android アプリ群（スマホ） | teqtek・irodori・yamabiko・nemorium・kokokana・awai が AAR を参照（tasuken はアーカイブ済み） | 2 files / 104行 / 最大 83行 / 更新 2026-12-20 / 変更 4回 / 直近300コミット | コード確認（根拠あり） (2026-12-20) | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `README.md` (133行 / 更新 2026-12-20 / 変更 11回), `app-ledger.md` (20行 / 変更 0回), `settings.gradle.kts` (21行 / 更新 2026-12-08 / 変更 1回), `build.gradle.kts` (83行 / 更新 2026-12-20 / 変更 4回) |
 | 手元開発・品質ゲート（PC） | PR 前の手元検証（configuration-cache＋lint）・kotoba 同期・v\* タグ push の入口 | 更新 2026-12-20 / 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-20) | `AGENTS.md` (15行 / 更新 2026-12-20 / 変更 6回), `FAILURES.md` (37行 / 更新 2026-12-20 / 変更 3回), `gradle.properties` (9行 / 更新 2026-12-14 / 変更 2回) |
 
 ### インターフェース層（API・プロトコル境界）
@@ -52,7 +52,7 @@
 | 箱 | 要約 | 実測（ファイル / 行 / 最大 / 更新日 / 変更頻度） | 鮮度・確からしさ | 根拠 |
 |---|---|---|---|---|
 | CI・公開・照合ワークフロー（PC / +クラウド） | 母艦 PC の self-hosted runner で動く CI・GitHub Packages 公開・毎朝 kotoba 照合 | 更新 2026-12-20 / 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-20) | `ci.yml` (73行 / 更新 2026-12-20 / 変更 6回), `publish.yml` (103行 / 更新 2026-12-14 / 変更 6回), `kotoba-upstream.yml` (46行 / 更新 2026-12-20 / 変更 3回) |
-| リリース署名 Gradle プラグイン（PC） | 全アプリの release 署名を androidkit.signing.&lt;app&gt;.\* 1 方式へ揃える Convention Plugin | 6 files / 551行 / 最大 244行 / 更新 2026-12-20 / 変更 5回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `ReleaseSigningPlugin.kt` (70行 / 更新 2026-12-10 / 変更 1回), `ReleaseSigning.kt` (87行 / 更新 2026-12-10 / 変更 1回), `release-signing.md` (74行 / 更新 2026-12-10 / 変更 2回), `ReleaseSigningTest.kt` (81行 / 更新 2026-12-10 / 変更 1回), `ReleaseSigningPluginTestKitTest.kt` (244行 / 更新 2026-12-20 / 変更 2回) |
+| リリース署名 Gradle プラグイン（PC） | 全アプリの release 署名を androidkit.signing.&lt;app&gt;.\* 1 方式へ揃える Convention Plugin | 6 files / 551行 / 最大 244行 / 更新 2026-12-20 / 変更 5回 / 直近300コミット | コード確認（根拠あり） (2026-12-20) | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `ReleaseSigningPlugin.kt` (70行 / 更新 2026-12-10 / 変更 1回), `ReleaseSigning.kt` (87行 / 更新 2026-12-10 / 変更 1回), `release-signing.md` (74行 / 更新 2026-12-10 / 変更 2回), `ReleaseSigningTest.kt` (81行 / 更新 2026-12-10 / 変更 1回), `ReleaseSigningPluginTestKitTest.kt` (244行 / 更新 2026-12-20 / 変更 2回) |
 
 ### アプリケーション層＋ドメイン層
 
@@ -89,7 +89,7 @@
 
 | 種類 | どこから → どこへ | ラベル | 理由 | 根拠・確からしさ |
 |---|---|---|---|---|
-| **途切れ** | 利用側 Android アプリ群 → リリース署名 Gradle プラグイン | 署名プラグイン未移行(0アプリ) | com.mryk814.androidkit.release-signing は実装・手順済みだが利用側5アプリの移行がまだ 0 件 | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `release-signing.md` (74行 / 更新 2026-12-10 / 変更 2回), `ReleaseSigningPlugin.kt` (70行 / 更新 2026-12-10 / 変更 1回) / コード確認 (2026-12-15) |
+| **途切れ** | 利用側 Android アプリ群 → リリース署名 Gradle プラグイン | 署名プラグイン未移行(5アプリ) | com.mryk814.androidkit.release-signing は実装・手順済み。kokokana は適用済みで、ほかの利用側5アプリ（teqtek・irodori・yamabiko・nemorium・awai）が未移行 | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `release-signing.md` (74行 / 更新 2026-12-10 / 変更 2回), `ReleaseSigningPlugin.kt` (70行 / 更新 2026-12-10 / 変更 1回) / コード確認 (2026-12-20) |
 
 ## 線の根拠
 
@@ -100,7 +100,7 @@
 | 利用側 Android アプリ群 → :core-ui（意匠テーマ・共通UI部品） | テーマ・診断UIを使う | コード確認（根拠あり） | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `README.md` (133行 / 更新 2026-12-20 / 変更 11回) |
 | 利用側 Android アプリ群 → 生成 Android 色リソース | @color/ishou\_\*を引く | コード確認（根拠あり） | `README.md` (133行 / 更新 2026-12-20 / 変更 11回), `ishou_colors.xml` (31行 / 更新 2026-12-13 / 変更 1回) |
 | 利用側 Android アプリ群 → GitHub Packages（Maven） | CIで固定版AARを引く | 推測 (inferred) | [#1](https://github.com/mryk814/android-kit/issues/1), `README.md` (133行 / 更新 2026-12-20 / 変更 11回) |
-| 利用側 Android アプリ群 → リリース署名 Gradle プラグイン | 署名プラグイン未移行(0アプリ) | コード確認（根拠あり） | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `release-signing.md` (74行 / 更新 2026-12-10 / 変更 2回), `ReleaseSigningPlugin.kt` (70行 / 更新 2026-12-10 / 変更 1回) |
+| 利用側 Android アプリ群 → リリース署名 Gradle プラグイン | 署名プラグイン未移行(5アプリ) | コード確認（根拠あり） | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `release-signing.md` (74行 / 更新 2026-12-10 / 変更 2回), `ReleaseSigningPlugin.kt` (70行 / 更新 2026-12-10 / 変更 1回) |
 | 手元開発・品質ゲート → CI・公開・照合ワークフロー | same-repo PR・main push・v\*タグで起動 | コード確認（根拠あり） | `AGENTS.md` (15行 / 更新 2026-12-20 / 変更 6回), `ci.yml` (73行 / 更新 2026-12-20 / 変更 6回), `publish.yml` (103行 / 更新 2026-12-14 / 変更 6回) |
 | 手元開発・品質ゲート → 正本 mryk814/kotoba（外部） | gh認証で正本と照合・同期 | コード確認（根拠あり） | `AGENTS.md` (15行 / 更新 2026-12-20 / 変更 6回), `build.gradle.kts` (103行 / 更新 2026-12-20 / 変更 9回), `build.gradle.kts` (80行 / 更新 2026-12-20 / 変更 7回) |
 | 手元開発・品質ゲート → リポジトリ内の正本写し | 正本の写しを更新する | コード確認（根拠あり） | `README.md` (133行 / 更新 2026-12-20 / 変更 11回), `build.gradle.kts` (83行 / 更新 2026-12-20 / 変更 4回), `build.gradle.kts` (103行 / 更新 2026-12-20 / 変更 9回), `build.gradle.kts` (80行 / 更新 2026-12-20 / 変更 7回) |

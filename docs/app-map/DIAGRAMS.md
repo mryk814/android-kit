@@ -39,7 +39,7 @@ flowchart LR
   n_consumer_apps -->|"テーマ・診断UIを使う"| n_core_ui
   n_consumer_apps -->|"@color/ishou_*を引く"| n_generated_res
   n_consumer_apps -->|"CIで固定版AARを引く"| n_github_packages
-  n_consumer_apps -.->|"[途切れ] 署名プラグイン未移行(0アプリ)"| n_build_logic
+  n_consumer_apps -.->|"[途切れ] 署名プラグイン未移行(5アプリ)"| n_build_logic
   n_dev_cli -->|"same-repo PR・main push・v*タグ…"| n_ci_gate
   n_dev_cli -->|"gh認証で正本と照合・同期"| n_kotoba_upstream
   n_dev_cli -->|"正本の写しを更新する"| n_local_copies
@@ -231,7 +231,7 @@ sequenceDiagram
   participant n_consumer_apps as 利用側 Android アプリ群
   participant n_build_logic as リリース署名 Gradle プラグイン
   participant n_android_keystore as 端末 Keystore・ローカル署名鍵
-  Note over n_consumer_apps: [途切れ] 5 アプリ（nemorium / awai / tasken / yamabiko /…
+  Note over n_consumer_apps: [途切れ] kokokana 以外の5アプリ（teqtek / irodori / yamabik…
   n_consumer_apps-->>n_build_logic: 利用側アプリへ署名プラグインを適用
   n_build_logic->>n_android_keystore: 署名設定を解決し欠損時は release のみ停止
 ```
