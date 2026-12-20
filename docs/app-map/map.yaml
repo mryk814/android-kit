@@ -9,6 +9,7 @@ nodes:
     name: 利用側 Android アプリ群
     zone: entry
     cat: entry
+    host: [phone]
     icon: smartphone
     paths: [settings.gradle.kts, build.gradle.kts, README.md]
     summary: teqtek・irodori・yamabiko・nemorium・awai・tasuken が AAR とプラグインを参照
@@ -36,6 +37,7 @@ nodes:
     name: 手元開発・品質ゲート
     zone: entry
     cat: entry
+    host: [pc]
     icon: terminal
     paths: [AGENTS.md, FAILURES.md, gradle.properties]
     summary: PR 前の手元検証（configuration-cache＋lint）・kotoba 同期・v* タグ push の入口
@@ -60,6 +62,7 @@ nodes:
     name: CI・公開・照合ワークフロー
     zone: boundary
     cat: boundary
+    host: [pc, cloud]
     icon: logo:github-actions
     paths: [.github/workflows]
     summary: 母艦 PC の self-hosted runner で動く CI・GitHub Packages 公開・毎朝 kotoba 照合
@@ -85,6 +88,7 @@ nodes:
     name: リリース署名 Gradle プラグイン
     zone: boundary
     cat: boundary
+    host: [pc]
     icon: shield-check
     paths: [build-logic]
     summary: 全アプリの release 署名を androidkit.signing.<app>.* 1 方式へ揃える Convention Plugin
@@ -120,6 +124,7 @@ nodes:
     name: ":core-network（通信・疎通・鍵保護）"
     zone: domain
     cat: domain
+    host: [phone]
     icon: wifi
     paths: [core-network]
     summary: Tailscale HTTPS 検証・Keystore 暗号化・OkHttp 基盤・2段階疎通チェック
@@ -156,6 +161,7 @@ nodes:
     name: ":core-sync（Outbox・冪等性・再送）"
     zone: domain
     cat: domain
+    host: [phone]
     icon: refresh-cw
     paths: [core-sync/src, core-sync/build.gradle.kts]
     summary: UUIDv7・kotoba okuri 3分類の OutboxPolicy・WorkManager 再送スケジューラ
@@ -188,6 +194,7 @@ nodes:
     name: ":core-ui（意匠テーマ・共通UI部品）"
     zone: domain
     cat: domain
+    host: [phone]
     icon: palette
     paths: [core-ui/src/main/kotlin, core-ui/src/test, core-ui/build.gradle.kts]
     summary: 「紙と墨と印」Compose テーマ・共通語彙定数・疎通診断・Outbox バナー
@@ -224,6 +231,7 @@ nodes:
     name: 意匠リソース生成・整合検査
     zone: worker
     cat: worker
+    host: [pc]
     icon: cog
     paths: [buildSrc]
     summary: buildSrc の型付き Gradle タスクで tokens.json から色 XML を生成し preBuild 前に照合
@@ -250,6 +258,7 @@ nodes:
     name: 正本 mryk814/kotoba（外部）
     zone: store
     cat: ext
+    host: [cloud]
     icon: book-open
     paths: [core-ui/ishou/upstream.properties]
     summary: 意匠トークン（ishou/tokens.json）と送出分類表（okuri/status.tsv）の唯一の正本
@@ -272,6 +281,7 @@ nodes:
     name: リポジトリ内の正本写し
     zone: store
     cat: store
+    host: [pc, cloud]
     icon: folder-sync
     paths: [core-ui/ishou, core-sync/okuri]
     summary: kotoba から写した tokens.json と okuri/status.tsv・MANIFEST（手編集禁止）
@@ -297,6 +307,7 @@ nodes:
     name: 生成 Android 色リソース
     zone: store
     cat: store
+    host: [phone, pc, cloud]
     icon: file-code
     paths: [core-ui/src/main/res]
     summary: tokens.json から自動生成して Git 管理する昼・夜の ishou_colors.xml
@@ -316,6 +327,7 @@ nodes:
     name: GitHub Packages（Maven）
     zone: store
     cat: ext
+    host: [cloud]
     icon: logo:github
     paths: [core-network/build.gradle.kts]
     summary: core-network・core-sync・core-ui の AAR と release-signing プラグインの配布先
@@ -337,6 +349,7 @@ nodes:
     name: 端末 Keystore・ローカル署名鍵
     zone: store
     cat: ext
+    host: [phone, pc]
     icon: key-round
     paths: [docs/release-signing.md]
     summary: 実行時の Android Keystore（AES-GCM）とビルド時のローカル署名プロパティ（Git 管理外）
