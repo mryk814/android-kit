@@ -3,31 +3,25 @@
 
 > インタラクティブな見取り図は `docs/app-map/app-map.html`、標準の Mermaid 設計図（構成図・DFD・ER図・シーケンス図）は [DIAGRAMS.md](DIAGRAMS.md)。ここはスマホ・AI 向けのテキスト要約。正本は `docs/app-map/map.yaml`。
 
-リポジトリ: `mryk814/android-kit` ・ 計測日: 2026-12-19 (`d06569b`) ・ 箱 13・線 18（迂回 0・途切れ 1）
+リポジトリ: `mryk814/android-kit` ・ 計測日: 2026-12-20 ・ 箱 13・線 18（迂回 0・途切れ 1）
 
 ## 前回からの差分
 
-比較対象: 2026-12-19 (`b472d08`)
+比較対象: 2026-12-19 (`d06569b`)
 
 - 迂回（bypass）: 0 本（0）
 - 途切れ（missing）: 1 本（0）
 - ゴールデン・パス健全率: 2 / 3（67%、健全数 0）
 - ベースライン違反合計: 0 件（0）
 
-肥大ファイルの行数変化:
-- `core-ui/build.gradle.kts`: 103行（-41行）
-- `core-sync/build.gradle.kts`: 80行（-11行）
-- `build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPluginTestKitTest.kt`: 244行（新規ランクイン）
-- `build.gradle.kts`: 83行（新規ランクイン）
-
 ## いま気にすること
 
 - **迂回・ルール違反 (0)**: なし
 - **途切れ・未開通 (1)**: 利用側 Android アプリ群 → 署名プラグイン未移行(0アプリ)
 - **肥大ファイル（上位） (20)**: IshouTheme.kt（259行 / 5関数）、ReleaseSigningPluginTestKitTest.kt（244行 / 11関数）、ConnectionCheckerTest.kt（186行 / 14関数）、IshouResources.kt（148行 / 7関数）
-- **鮮度・推測・枯れ (3)**: \[推測\] 正本 mryk814/kotoba（外部）（確認から 4 日）、\[推測\] GitHub Packages（Maven）（確認から 4 日）
+- **鮮度・推測・枯れ (3)**: \[推測\] 正本 mryk814/kotoba（外部）（確認から 5 日）、\[推測\] GitHub Packages（Maven）（確認から 5 日）
 
-- **確からしさが「推測（inferred）」の項目 (8)**: 正本 mryk814/kotoba（外部）（確認から 4 日）、GitHub Packages（Maven）（確認から 4 日）、端末 Keystore・ローカル署名鍵（確認から 4 日）、consumer-apps → github-packages（CIで固定版AARを引く）（確認から 4 日）、意匠トークン正本（ishou/tokens.json）（確認から 4 日）、送出分類表正本（okuri/status.tsv）（確認から 4 日）、公開 AAR・Gradle プラグイン成果物（確認から 4 日）、端末 Keystore 鍵・ローカル署名プロパティ（確認から 4 日）
+- **確からしさが「推測（inferred）」の項目 (8)**: 正本 mryk814/kotoba（外部）（確認から 5 日）、GitHub Packages（Maven）（確認から 5 日）、端末 Keystore・ローカル署名鍵（確認から 5 日）、consumer-apps → github-packages（CIで固定版AARを引く）（確認から 5 日）、意匠トークン正本（ishou/tokens.json）（確認から 5 日）、送出分類表正本（okuri/status.tsv）（確認から 5 日）、公開 AAR・Gradle プラグイン成果物（確認から 5 日）、端末 Keystore 鍵・ローカル署名プロパティ（確認から 5 日）
 
 - **鮮度**: 鮮度切れ（コード更新が確認日より 30 日以上新しい） 0 箱 / 推測 8 件（確認待ち 0 件: 30 日以上・日付なし）
 
@@ -50,15 +44,15 @@
 
 | 箱 | 要約 | 実測（ファイル / 行 / 最大 / 更新日 / 変更頻度） | 鮮度・確からしさ | 根拠 |
 |---|---|---|---|---|
-| 利用側 Android アプリ群 | teqtek・irodori・yamabiko・nemorium・awai・tasuken が AAR とプラグインを参照 | 2 files / 104行 / 最大 83行 / 更新 2026-12-20 / 変更 3回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `README.md` (133行 / 更新 2026-12-20 / 変更 10回), `settings.gradle.kts` (21行 / 更新 2026-12-08 / 変更 1回), `build.gradle.kts` (83行 / 更新 2026-12-20 / 変更 3回) |
-| 手元開発・品質ゲート | PR 前の手元検証（configuration-cache＋lint）・kotoba 同期・v\* タグ push の入口 | 更新 2026-12-20 / 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-20) | `AGENTS.md` (15行 / 更新 2026-12-20 / 変更 5回), `FAILURES.md` (37行 / 更新 2026-12-20 / 変更 3回), `gradle.properties` (9行 / 更新 2026-12-14 / 変更 2回) |
+| 利用側 Android アプリ群（スマホ） | teqtek・irodori・yamabiko・nemorium・awai・tasuken が AAR とプラグインを参照 | 2 files / 104行 / 最大 83行 / 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `README.md` (133行 / 変更 0回), `settings.gradle.kts` (21行 / 変更 0回), `build.gradle.kts` (83行 / 変更 0回) |
+| 手元開発・品質ゲート（PC） | PR 前の手元検証（configuration-cache＋lint）・kotoba 同期・v\* タグ push の入口 | 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-20) | `AGENTS.md` (15行 / 変更 0回), `FAILURES.md` (37行 / 変更 0回), `gradle.properties` (9行 / 変更 0回) |
 
 ### インターフェース層（API・プロトコル境界）
 
 | 箱 | 要約 | 実測（ファイル / 行 / 最大 / 更新日 / 変更頻度） | 鮮度・確からしさ | 根拠 |
 |---|---|---|---|---|
-| CI・公開・照合ワークフロー | 母艦 PC の self-hosted runner で動く CI・GitHub Packages 公開・毎朝 kotoba 照合 | 更新 2026-12-20 / 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-20) | `ci.yml` (73行 / 更新 2026-12-20 / 変更 6回), `publish.yml` (103行 / 更新 2026-12-14 / 変更 6回), `kotoba-upstream.yml` (46行 / 更新 2026-12-14 / 変更 2回) |
-| リリース署名 Gradle プラグイン | 全アプリの release 署名を androidkit.signing.&lt;app&gt;.\* 1 方式へ揃える Convention Plugin | 6 files / 551行 / 最大 244行 / 更新 2026-12-20 / 変更 5回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `ReleaseSigningPlugin.kt` (70行 / 更新 2026-12-10 / 変更 1回), `ReleaseSigning.kt` (87行 / 更新 2026-12-10 / 変更 1回), `release-signing.md` (74行 / 更新 2026-12-10 / 変更 2回), `ReleaseSigningTest.kt` (81行 / 更新 2026-12-10 / 変更 1回), `ReleaseSigningPluginTestKitTest.kt` (244行 / 更新 2026-12-20 / 変更 2回) |
+| CI・公開・照合ワークフロー（PC / +クラウド） | 母艦 PC の self-hosted runner で動く CI・GitHub Packages 公開・毎朝 kotoba 照合 | 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-20) | `ci.yml` (73行 / 変更 0回), `publish.yml` (103行 / 変更 0回), `kotoba-upstream.yml` (46行 / 変更 0回) |
+| リリース署名 Gradle プラグイン（PC） | 全アプリの release 署名を androidkit.signing.&lt;app&gt;.\* 1 方式へ揃える Convention Plugin | 6 files / 551行 / 最大 244行 / 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `ReleaseSigningPlugin.kt` (70行 / 変更 0回), `ReleaseSigning.kt` (87行 / 変更 0回), `release-signing.md` (74行 / 変更 0回), `ReleaseSigningTest.kt` (81行 / 変更 0回), `ReleaseSigningPluginTestKitTest.kt` (244行 / 変更 0回) |
 
 ### アプリケーション層＋ドメイン層
 
@@ -66,59 +60,59 @@
 
 | 箱 | 要約 | 実測（ファイル / 行 / 最大 / 更新日 / 変更頻度） | 鮮度・確からしさ | 根拠 |
 |---|---|---|---|---|
-| :core-network（通信・疎通・鍵保護） | Tailscale HTTPS 検証・Keystore 暗号化・OkHttp 基盤・2段階疎通チェック | 10 files / 648行 / 最大 186行 / 更新 2026-12-20 / 変更 7回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#3](https://github.com/mryk814/android-kit/issues/3), `ConnectionChecker.kt` (111行 / 更新 2026-12-10 / 変更 2回), `TokenCipher.kt` (71行 / 更新 2026-12-08 / 変更 1回), `KitHttpClient.kt` (50行 / 更新 2026-12-10 / 変更 2回), `BaseUrlRule.kt` (35行 / 更新 2026-12-08 / 変更 1回), `ConnectionCheckerTest.kt` (186行 / 更新 2026-12-10 / 変更 2回), `BaseUrlRuleTest.kt` (62行 / 更新 2026-12-08 / 変更 1回), `NetworkErrorTest.kt` (36行 / 更新 2026-12-08 / 変更 1回) |
-| :core-sync（Outbox・冪等性・再送） | UUIDv7・kotoba okuri 3分類の OutboxPolicy・WorkManager 再送スケジューラ | 7 files / 490行 / 最大 107行 / 更新 2026-12-20 / 変更 6回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#3](https://github.com/mryk814/android-kit/issues/3), `OutboxPolicy.kt` (73行 / 更新 2026-12-13 / 変更 2回), `OutboxWorkScheduler.kt` (107行 / 更新 2026-12-08 / 変更 1回), `UuidV7.kt` (33行 / 更新 2026-12-08 / 変更 1回), `OutboxPolicyTableTest.kt` (94行 / 更新 2026-12-13 / 変更 1回), `OutboxPolicyTest.kt` (71行 / 更新 2026-12-13 / 変更 2回), `UuidV7Test.kt` (32行 / 更新 2026-12-08 / 変更 1回) |
-| :core-ui（意匠テーマ・共通UI部品） | 「紙と墨と印」Compose テーマ・共通語彙定数・疎通診断・Outbox バナー | 8 files / 905行 / 最大 259行 / 更新 2026-12-20 / 変更 10回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#3](https://github.com/mryk814/android-kit/issues/3), `IshouTheme.kt` (259行 / 更新 2026-12-10 / 変更 3回), `StatusBanners.kt` (120行 / 更新 2026-12-08 / 変更 1回), `ConnectionDiagnosticsSection.kt` (145行 / 更新 2026-12-10 / 変更 2回), `RetryableErrorCard.kt` (72行 / 更新 2026-12-08 / 変更 1回), `IshouTokensSyncTest.kt` (146行 / 更新 2026-12-10 / 変更 2回), `IshouThemeTest.kt` (34行 / 更新 2026-12-10 / 変更 2回) |
+| :core-network（通信・疎通・鍵保護）（スマホ） | Tailscale HTTPS 検証・Keystore 暗号化・OkHttp 基盤・2段階疎通チェック | 10 files / 648行 / 最大 186行 / 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#3](https://github.com/mryk814/android-kit/issues/3), `ConnectionChecker.kt` (111行 / 変更 0回), `TokenCipher.kt` (71行 / 変更 0回), `KitHttpClient.kt` (50行 / 変更 0回), `BaseUrlRule.kt` (35行 / 変更 0回), `ConnectionCheckerTest.kt` (186行 / 変更 0回), `BaseUrlRuleTest.kt` (62行 / 変更 0回), `NetworkErrorTest.kt` (36行 / 変更 0回) |
+| :core-sync（Outbox・冪等性・再送）（スマホ） | UUIDv7・kotoba okuri 3分類の OutboxPolicy・WorkManager 再送スケジューラ | 7 files / 490行 / 最大 107行 / 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#3](https://github.com/mryk814/android-kit/issues/3), `OutboxPolicy.kt` (73行 / 変更 0回), `OutboxWorkScheduler.kt` (107行 / 変更 0回), `UuidV7.kt` (33行 / 変更 0回), `OutboxPolicyTableTest.kt` (94行 / 変更 0回), `OutboxPolicyTest.kt` (71行 / 変更 0回), `UuidV7Test.kt` (32行 / 変更 0回) |
+| :core-ui（意匠テーマ・共通UI部品）（スマホ） | 「紙と墨と印」Compose テーマ・共通語彙定数・疎通診断・Outbox バナー | 8 files / 905行 / 最大 259行 / 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#3](https://github.com/mryk814/android-kit/issues/3), `IshouTheme.kt` (259行 / 変更 0回), `StatusBanners.kt` (120行 / 変更 0回), `ConnectionDiagnosticsSection.kt` (145行 / 変更 0回), `RetryableErrorCard.kt` (72行 / 変更 0回), `IshouTokensSyncTest.kt` (146行 / 変更 0回), `IshouThemeTest.kt` (34行 / 変更 0回) |
 
 ### 非同期ワーカー
 
 | 箱 | 要約 | 実測（ファイル / 行 / 最大 / 更新日 / 変更頻度） | 鮮度・確からしさ | 根拠 |
 |---|---|---|---|---|
-| 意匠リソース生成・整合検査 | buildSrc の型付き Gradle タスクで tokens.json から色 XML を生成し preBuild 前に照合 | 3 files / 163行 / 最大 148行 / 更新 2026-12-13 / 変更 1回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#3](https://github.com/mryk814/android-kit/issues/3), `IshouResources.kt` (148行 / 更新 2026-12-13 / 変更 1回), `build.gradle.kts` (103行 / 更新 2026-12-20 / 変更 8回), `FAILURES.md` (37行 / 更新 2026-12-20 / 変更 3回) |
+| 意匠リソース生成・整合検査（PC） | buildSrc の型付き Gradle タスクで tokens.json から色 XML を生成し preBuild 前に照合 | 3 files / 163行 / 最大 148行 / 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | [#3](https://github.com/mryk814/android-kit/issues/3), `IshouResources.kt` (148行 / 変更 0回), `build.gradle.kts` (103行 / 変更 0回), `FAILURES.md` (37行 / 変更 0回) |
 
 ### データ層
 
 | 箱 | 要約 | 実測（ファイル / 行 / 最大 / 更新日 / 変更頻度） | 鮮度・確からしさ | 根拠 |
 |---|---|---|---|---|
-| リポジトリ内の正本写し | kotoba から写した tokens.json と okuri/status.tsv・MANIFEST（手編集禁止） | 更新 2026-12-13 / 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | `tokens.json` (216行 / 更新 2026-12-10 / 変更 2回), `status.tsv` (30行 / 更新 2026-12-13 / 変更 1回), `MANIFEST` (5行 / 更新 2026-12-13 / 変更 1回), `IshouTokensSyncTest.kt` (146行 / 更新 2026-12-10 / 変更 2回), `OutboxPolicyTableTest.kt` (94行 / 更新 2026-12-13 / 変更 1回) |
-| 生成 Android 色リソース | tokens.json から自動生成して Git 管理する昼・夜の ishou\_colors.xml | 更新 2026-12-13 / 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | `ishou_colors.xml` (31行 / 更新 2026-12-13 / 変更 1回), `ishou_colors.xml` (25行 / 更新 2026-12-13 / 変更 1回) |
+| リポジトリ内の正本写し（PC / +クラウド） | kotoba から写した tokens.json と okuri/status.tsv・MANIFEST（手編集禁止） | 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | `tokens.json` (216行 / 変更 0回), `status.tsv` (30行 / 変更 0回), `MANIFEST` (5行 / 変更 0回), `IshouTokensSyncTest.kt` (146行 / 変更 0回), `OutboxPolicyTableTest.kt` (94行 / 変更 0回) |
+| 生成 Android 色リソース（スマホ / +PC / +クラウド） | tokens.json から自動生成して Git 管理する昼・夜の ishou\_colors.xml | 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-15) | `ishou_colors.xml` (31行 / 変更 0回), `ishou_colors.xml` (25行 / 変更 0回) |
 
 ### 外部依存（ext）
 
 | 箱 | 要約 | 実測（ファイル / 行 / 最大 / 更新日 / 変更頻度） | 鮮度・確からしさ | 根拠 |
 |---|---|---|---|---|
-| 正本 mryk814/kotoba（外部） | 意匠トークン（ishou/tokens.json）と送出分類表（okuri/status.tsv）の唯一の正本 | 更新 2026-12-10 / 変更 0回 / 直近300コミット | 推測 (inferred) (2026-12-15) （確認から 4 日） | [#3](https://github.com/mryk814/android-kit/issues/3), `upstream.properties` (5行 / 更新 2026-12-10 / 変更 2回), `kotoba-upstream.yml` (46行 / 更新 2026-12-14 / 変更 2回) |
-| GitHub Packages（Maven） | core-network・core-sync・core-ui の AAR と release-signing プラグインの配布先 | 1 files / 16行 / 最大 16行 / 更新 2026-12-20 / 変更 6回 / 直近300コミット | 推測 (inferred) (2026-12-15) （確認から 4 日） | `publish.yml` (103行 / 更新 2026-12-14 / 変更 6回), `build.gradle.kts` (16行 / 更新 2026-12-20 / 変更 6回), `build.gradle.kts` (80行 / 更新 2026-12-20 / 変更 6回), `build.gradle.kts` (103行 / 更新 2026-12-20 / 変更 8回), `build.gradle.kts` (50行 / 更新 2026-12-20 / 変更 4回) |
-| 端末 Keystore・ローカル署名鍵 | 実行時の Android Keystore（AES-GCM）とビルド時のローカル署名プロパティ（Git 管理外） | 更新 2026-12-10 / 変更 0回 / 直近300コミット | 推測 (inferred) (2026-12-15) （確認から 4 日） | `TokenCipher.kt` (71行 / 更新 2026-12-08 / 変更 1回), `release-signing.md` (74行 / 更新 2026-12-10 / 変更 2回) |
+| 正本 mryk814/kotoba（外部）（クラウド） | 意匠トークン（ishou/tokens.json）と送出分類表（okuri/status.tsv）の唯一の正本 | 変更 0回 / 直近300コミット | 推測 (inferred) (2026-12-15) （確認から 5 日） | [#3](https://github.com/mryk814/android-kit/issues/3), `upstream.properties` (5行 / 変更 0回), `kotoba-upstream.yml` (46行 / 変更 0回) |
+| GitHub Packages（Maven）（クラウド） | core-network・core-sync・core-ui の AAR と release-signing プラグインの配布先 | 1 files / 16行 / 最大 16行 / 変更 0回 / 直近300コミット | 推測 (inferred) (2026-12-15) （確認から 5 日） | `publish.yml` (103行 / 変更 0回), `build.gradle.kts` (16行 / 変更 0回), `build.gradle.kts` (80行 / 変更 0回), `build.gradle.kts` (103行 / 変更 0回), `build.gradle.kts` (50行 / 変更 0回) |
+| 端末 Keystore・ローカル署名鍵（スマホ / +PC） | 実行時の Android Keystore（AES-GCM）とビルド時のローカル署名プロパティ（Git 管理外） | 変更 0回 / 直近300コミット | 推測 (inferred) (2026-12-15) （確認から 5 日） | `TokenCipher.kt` (71行 / 変更 0回), `release-signing.md` (74行 / 変更 0回) |
 
 ## 迂回・途切れの矢印
 
 | 種類 | どこから → どこへ | ラベル | 理由 | 根拠・確からしさ |
 |---|---|---|---|---|
-| **途切れ** | 利用側 Android アプリ群 → リリース署名 Gradle プラグイン | 署名プラグイン未移行(0アプリ) | com.mryk814.androidkit.release-signing は実装・手順済みだが利用側5アプリの移行がまだ 0 件 | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `release-signing.md` (74行 / 更新 2026-12-10 / 変更 2回), `ReleaseSigningPlugin.kt` (70行 / 更新 2026-12-10 / 変更 1回) / コード確認 (2026-12-15) |
+| **途切れ** | 利用側 Android アプリ群 → リリース署名 Gradle プラグイン | 署名プラグイン未移行(0アプリ) | com.mryk814.androidkit.release-signing は実装・手順済みだが利用側5アプリの移行がまだ 0 件 | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `release-signing.md` (74行 / 変更 0回), `ReleaseSigningPlugin.kt` (70行 / 変更 0回) / コード確認 (2026-12-15) |
 
 ## 線の根拠
 
 | 線 | ラベル | 確からしさ | 根拠 |
 |---|---|---|---|
-| 利用側 Android アプリ群 → :core-network（通信・疎通・鍵保護） | 通信・疎通部品を呼ぶ | コード確認（根拠あり） | [#1](https://github.com/mryk814/android-kit/issues/1), `README.md` (133行 / 更新 2026-12-20 / 変更 10回) |
-| 利用側 Android アプリ群 → :core-sync（Outbox・冪等性・再送） | Outbox・UUIDv7を使う | コード確認（根拠あり） | [#1](https://github.com/mryk814/android-kit/issues/1), `README.md` (133行 / 更新 2026-12-20 / 変更 10回) |
-| 利用側 Android アプリ群 → :core-ui（意匠テーマ・共通UI部品） | テーマ・診断UIを使う | コード確認（根拠あり） | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `README.md` (133行 / 更新 2026-12-20 / 変更 10回) |
-| 利用側 Android アプリ群 → 生成 Android 色リソース | @color/ishou\_\*を引く | コード確認（根拠あり） | `README.md` (133行 / 更新 2026-12-20 / 変更 10回), `ishou_colors.xml` (31行 / 更新 2026-12-13 / 変更 1回) |
-| 利用側 Android アプリ群 → GitHub Packages（Maven） | CIで固定版AARを引く | 推測 (inferred) | [#1](https://github.com/mryk814/android-kit/issues/1), `README.md` (133行 / 更新 2026-12-20 / 変更 10回) |
-| 利用側 Android アプリ群 → リリース署名 Gradle プラグイン | 署名プラグイン未移行(0アプリ) | コード確認（根拠あり） | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `release-signing.md` (74行 / 更新 2026-12-10 / 変更 2回), `ReleaseSigningPlugin.kt` (70行 / 更新 2026-12-10 / 変更 1回) |
-| 手元開発・品質ゲート → CI・公開・照合ワークフロー | same-repo PR・main push・v\*タグで起動 | コード確認（根拠あり） | `AGENTS.md` (15行 / 更新 2026-12-20 / 変更 5回), `ci.yml` (73行 / 更新 2026-12-20 / 変更 6回), `publish.yml` (103行 / 更新 2026-12-14 / 変更 6回) |
-| 手元開発・品質ゲート → 正本 mryk814/kotoba（外部） | gh認証で正本と照合・同期 | コード確認（根拠あり） | `AGENTS.md` (15行 / 更新 2026-12-20 / 変更 5回), `build.gradle.kts` (103行 / 更新 2026-12-20 / 変更 8回), `build.gradle.kts` (80行 / 更新 2026-12-20 / 変更 6回) |
-| 手元開発・品質ゲート → リポジトリ内の正本写し | 正本の写しを更新する | コード確認（根拠あり） | `README.md` (133行 / 更新 2026-12-20 / 変更 10回), `build.gradle.kts` (83行 / 更新 2026-12-20 / 変更 3回), `build.gradle.kts` (103行 / 更新 2026-12-20 / 変更 8回), `build.gradle.kts` (80行 / 更新 2026-12-20 / 変更 6回) |
-| CI・公開・照合ワークフロー → 正本 mryk814/kotoba（外部） | 毎朝6:17に正本差分を照合 | コード確認（根拠あり） | `kotoba-upstream.yml` (46行 / 更新 2026-12-14 / 変更 2回) |
-| CI・公開・照合ワークフロー → 意匠リソース生成・整合検査 | preBuild前にXML整合を検査 | コード確認（根拠あり） | `ci.yml` (73行 / 更新 2026-12-20 / 変更 6回), `build.gradle.kts` (103行 / 更新 2026-12-20 / 変更 8回) |
-| CI・公開・照合ワークフロー → GitHub Packages（Maven） | AARとプラグインを公開・検証 | コード確認（根拠あり） | `publish.yml` (103行 / 更新 2026-12-14 / 変更 6回) |
-| 意匠リソース生成・整合検査 → リポジトリ内の正本写し | tokens.jsonの写しを読む | コード確認（根拠あり） | `IshouResources.kt` (148行 / 更新 2026-12-13 / 変更 1回) |
-| 意匠リソース生成・整合検査 → 生成 Android 色リソース | 昼夜のishou\_colors.xmlを生成 | コード確認（根拠あり） | `IshouResources.kt` (148行 / 更新 2026-12-13 / 変更 1回), `ishou_colors.xml` (31行 / 更新 2026-12-13 / 変更 1回) |
-| :core-ui（意匠テーマ・共通UI部品） → リポジトリ内の正本写し | tokens.jsonとKotlin値を照合 | コード確認（根拠あり） | `IshouTokensSyncTest.kt` (146行 / 更新 2026-12-10 / 変更 2回) |
-| :core-sync（Outbox・冪等性・再送） → リポジトリ内の正本写し | okuri/status.tsv全行を照合 | コード確認（根拠あり） | `OutboxPolicyTableTest.kt` (94行 / 更新 2026-12-13 / 変更 1回) |
-| :core-network（通信・疎通・鍵保護） → 端末 Keystore・ローカル署名鍵 | APIトークンを暗号化・復号 | コード確認（根拠あり） | `TokenCipher.kt` (71行 / 更新 2026-12-08 / 変更 1回) |
-| リリース署名 Gradle プラグイン → 端末 Keystore・ローカル署名鍵 | ローカル署名プロパティを読む | コード確認（根拠あり） | `ReleaseSigning.kt` (87行 / 更新 2026-12-10 / 変更 1回) |
+| 利用側 Android アプリ群 → :core-network（通信・疎通・鍵保護） | 通信・疎通部品を呼ぶ | コード確認（根拠あり） | [#1](https://github.com/mryk814/android-kit/issues/1), `README.md` (133行 / 変更 0回) |
+| 利用側 Android アプリ群 → :core-sync（Outbox・冪等性・再送） | Outbox・UUIDv7を使う | コード確認（根拠あり） | [#1](https://github.com/mryk814/android-kit/issues/1), `README.md` (133行 / 変更 0回) |
+| 利用側 Android アプリ群 → :core-ui（意匠テーマ・共通UI部品） | テーマ・診断UIを使う | コード確認（根拠あり） | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `README.md` (133行 / 変更 0回) |
+| 利用側 Android アプリ群 → 生成 Android 色リソース | @color/ishou\_\*を引く | コード確認（根拠あり） | `README.md` (133行 / 変更 0回), `ishou_colors.xml` (31行 / 変更 0回) |
+| 利用側 Android アプリ群 → GitHub Packages（Maven） | CIで固定版AARを引く | 推測 (inferred) | [#1](https://github.com/mryk814/android-kit/issues/1), `README.md` (133行 / 変更 0回) |
+| 利用側 Android アプリ群 → リリース署名 Gradle プラグイン | 署名プラグイン未移行(0アプリ) | コード確認（根拠あり） | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `release-signing.md` (74行 / 変更 0回), `ReleaseSigningPlugin.kt` (70行 / 変更 0回) |
+| 手元開発・品質ゲート → CI・公開・照合ワークフロー | same-repo PR・main push・v\*タグで起動 | コード確認（根拠あり） | `AGENTS.md` (15行 / 変更 0回), `ci.yml` (73行 / 変更 0回), `publish.yml` (103行 / 変更 0回) |
+| 手元開発・品質ゲート → 正本 mryk814/kotoba（外部） | gh認証で正本と照合・同期 | コード確認（根拠あり） | `AGENTS.md` (15行 / 変更 0回), `build.gradle.kts` (103行 / 変更 0回), `build.gradle.kts` (80行 / 変更 0回) |
+| 手元開発・品質ゲート → リポジトリ内の正本写し | 正本の写しを更新する | コード確認（根拠あり） | `README.md` (133行 / 変更 0回), `build.gradle.kts` (83行 / 変更 0回), `build.gradle.kts` (103行 / 変更 0回), `build.gradle.kts` (80行 / 変更 0回) |
+| CI・公開・照合ワークフロー → 正本 mryk814/kotoba（外部） | 毎朝6:17に正本差分を照合 | コード確認（根拠あり） | `kotoba-upstream.yml` (46行 / 変更 0回) |
+| CI・公開・照合ワークフロー → 意匠リソース生成・整合検査 | preBuild前にXML整合を検査 | コード確認（根拠あり） | `ci.yml` (73行 / 変更 0回), `build.gradle.kts` (103行 / 変更 0回) |
+| CI・公開・照合ワークフロー → GitHub Packages（Maven） | AARとプラグインを公開・検証 | コード確認（根拠あり） | `publish.yml` (103行 / 変更 0回) |
+| 意匠リソース生成・整合検査 → リポジトリ内の正本写し | tokens.jsonの写しを読む | コード確認（根拠あり） | `IshouResources.kt` (148行 / 変更 0回) |
+| 意匠リソース生成・整合検査 → 生成 Android 色リソース | 昼夜のishou\_colors.xmlを生成 | コード確認（根拠あり） | `IshouResources.kt` (148行 / 変更 0回), `ishou_colors.xml` (31行 / 変更 0回) |
+| :core-ui（意匠テーマ・共通UI部品） → リポジトリ内の正本写し | tokens.jsonとKotlin値を照合 | コード確認（根拠あり） | `IshouTokensSyncTest.kt` (146行 / 変更 0回) |
+| :core-sync（Outbox・冪等性・再送） → リポジトリ内の正本写し | okuri/status.tsv全行を照合 | コード確認（根拠あり） | `OutboxPolicyTableTest.kt` (94行 / 変更 0回) |
+| :core-network（通信・疎通・鍵保護） → 端末 Keystore・ローカル署名鍵 | APIトークンを暗号化・復号 | コード確認（根拠あり） | `TokenCipher.kt` (71行 / 変更 0回) |
+| リリース署名 Gradle プラグイン → 端末 Keystore・ローカル署名鍵 | ローカル署名プロパティを読む | コード確認（根拠あり） | `ReleaseSigning.kt` (87行 / 変更 0回) |
 
 ## データと一生（データライフサイクル）
 
@@ -147,7 +141,7 @@
 | # | パス | 所属箱 | 行数 | 前回比 | 関数数 | 役割 |
 |---:|---|---|---:|---:|---:|---|
 | 1 | `core-ui/src/main/kotlin/com/mryk814/androidkit/ui/IshouTheme.kt` | :core-ui（意匠テーマ・共通UI部品） | 259 | — | 5 | 紙と墨と印の配色トークン定義（Washi/Aizome/Sumi）と Compose テーマ本体 |
-| 2 | `build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPluginTestKitTest.kt` | リリース署名 Gradle プラグイン | 244 | 新規 | 11 | Gradle TestKit で最小の Android アプリに適用し、署名設定と欠損・空白時の release 成果物タスクのみの失敗を検証 |
+| 2 | `build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPluginTestKitTest.kt` | リリース署名 Gradle プラグイン | 244 | — | 11 | Gradle TestKit で最小の Android アプリに適用し、署名設定と欠損・空白時の release 成果物タスクのみの失敗を検証 |
 | 3 | `core-network/src/test/kotlin/com/mryk814/androidkit/network/ConnectionCheckerTest.kt` | :core-network（通信・疎通・鍵保護） | 186 | — | 14 | MockWebServer による2段階疎通・CF Access 302転送・タイムアウトの検証 |
 | 4 | `buildSrc/src/main/kotlin/ishou/IshouResources.kt` | 意匠リソース生成・整合検査 | 148 | — | 7 | tokens.json から values\*/ishou\_colors.xml を生成・検証する型付き Gradle タスク |
 | 5 | `core-ui/src/test/kotlin/com/mryk814/androidkit/ui/IshouTokensSyncTest.kt` | :core-ui（意匠テーマ・共通UI部品） | 146 | — | 9 | tokens.json の写しと IshouTheme.kt の色値・未マップ項目を照合するテスト |
@@ -155,12 +149,12 @@
 | 7 | `core-ui/src/main/kotlin/com/mryk814/androidkit/ui/StatusBanners.kt` | :core-ui（意匠テーマ・共通UI部品） | 120 | — | 2 | OfflineStatusBanner と UnsentOutboxBanner（実アプリ検証待ち #3） |
 | 8 | `core-network/src/main/kotlin/com/mryk814/androidkit/network/ConnectionChecker.kt` | :core-network（通信・疎通・鍵保護） | 111 | — | 4 | /healthz→認証の2段階疎通チェッカー（別ホスト302転送をUnauthorized判定） |
 | 9 | `core-sync/src/main/kotlin/com/mryk814/androidkit/sync/OutboxWorkScheduler.kt` | :core-sync（Outbox・冪等性・再送） | 107 | — | 4 | WorkManager による接続待ち・指数バックオフ付き Outbox 再送登録 |
-| 10 | `core-ui/build.gradle.kts` | :core-ui（意匠テーマ・共通UI部品） | 103 | -41 | 0 | core-ui 定義・kotoba 同期/照合タスク・preBuild の XML 鮮度検査・Maven 公開設定 |
+| 10 | `core-ui/build.gradle.kts` | :core-ui（意匠テーマ・共通UI部品） | 103 | — | 0 | core-ui 定義・kotoba 同期/照合タスク・preBuild の XML 鮮度検査・Maven 公開設定 |
 | 11 | `core-sync/src/test/kotlin/com/mryk814/androidkit/sync/OutboxPolicyTableTest.kt` | :core-sync（Outbox・冪等性・再送） | 94 | — | 7 | okuri/status.tsv 全行と MANIFEST SHA-256 を OutboxPolicy.classify と照合 |
 | 12 | `build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt` | リリース署名 Gradle プラグイン | 87 | — | 5 | androidkit.signing.&lt;app&gt;.\* の4プロパティ解決と不足時メッセージ生成 |
-| 13 | `build.gradle.kts` | 利用側 Android アプリ群 | 83 | 新規 | 0 | — |
+| 13 | `build.gradle.kts` | 利用側 Android アプリ群 | 83 | — | 0 | — |
 | 14 | `build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt` | リリース署名 Gradle プラグイン | 81 | — | 8 | プロパティ解決・空白トリム・相対パス基準・他アプリ非干渉の単体テスト |
-| 15 | `core-sync/build.gradle.kts` | :core-sync（Outbox・冪等性・再送） | 80 | -11 | 0 | core-sync の Android ライブラリ定義・syncOkuri/checkOkuriUpstream タスク・Maven 公開設定 |
+| 15 | `core-sync/build.gradle.kts` | :core-sync（Outbox・冪等性・再送） | 80 | — | 0 | core-sync の Android ライブラリ定義・syncOkuri/checkOkuriUpstream タスク・Maven 公開設定 |
 
 ## 読み書き表（データ棚ごと）
 
