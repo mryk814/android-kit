@@ -3,7 +3,7 @@
 
 > インタラクティブな見取り図は `docs/app-map/app-map.html`、標準の Mermaid 設計図（構成図・DFD・ER図・シーケンス図）は [DIAGRAMS.md](DIAGRAMS.md)。ここはスマホ・AI 向けのテキスト要約。正本は `docs/app-map/map.yaml`。
 
-リポジトリ: `mryk814/android-kit` ・ 計測日: 2026-12-20 (`ded4ea1`) ・ 箱 13・線 18（迂回 0・途切れ 1）
+リポジトリ: `mryk814/android-kit` ・ 計測日: 2026-12-20 (`723949d`) ・ 箱 13・線 18（迂回 0・途切れ 1）
 
 ## 前回からの差分
 
@@ -44,8 +44,8 @@
 
 | 箱 | 要約 | 実測（ファイル / 行 / 最大 / 更新日 / 変更頻度） | 鮮度・確からしさ | 根拠 |
 |---|---|---|---|---|
-| 利用側 Android アプリ群（スマホ） | teqtek・irodori・yamabiko・nemorium・kokokana・awai が AAR を参照（tasuken はアーカイブ済み） | 2 files / 104行 / 最大 83行 / 更新 2026-12-20 / 変更 4回 / 直近300コミット | コード確認（根拠あり） (2026-12-20) | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `README.md` (133行 / 更新 2026-12-20 / 変更 11回), `app-ledger.md` (20行 / 更新 2026-12-20 / 変更 1回), `settings.gradle.kts` (21行 / 更新 2026-12-08 / 変更 1回), `build.gradle.kts` (83行 / 更新 2026-12-20 / 変更 4回) |
-| 手元開発・品質ゲート（PC） | PR 前の手元検証（configuration-cache＋lint）・kotoba 同期・v\* タグ push の入口 | 更新 2026-12-20 / 変更 0回 / 直近300コミット | コード確認（根拠あり） (2026-12-20) | `AGENTS.md` (15行 / 更新 2026-12-20 / 変更 6回), `FAILURES.md` (37行 / 更新 2026-12-20 / 変更 3回), `gradle.properties` (9行 / 更新 2026-12-14 / 変更 2回) |
+| 利用側 Android アプリ群（スマホ） | teqtek・irodori・yamabiko・nemorium・kokokana・awai が AAR を参照（tasuken はアーカイブ済み） | 3 files / 237行 / 最大 133行 / 更新 2026-12-20 / 変更 13回 / 直近300コミット | コード確認（根拠あり） (2026-12-20) | [#1](https://github.com/mryk814/android-kit/issues/1), [#3](https://github.com/mryk814/android-kit/issues/3), `README.md` (133行 / 更新 2026-12-20 / 変更 11回), `app-ledger.md` (20行 / 更新 2026-12-20 / 変更 1回), `settings.gradle.kts` (21行 / 更新 2026-12-08 / 変更 1回), `build.gradle.kts` (83行 / 更新 2026-12-20 / 変更 4回) |
+| 手元開発・品質ゲート（PC） | PR 前の手元検証（configuration-cache＋lint）・kotoba 同期・v\* タグ push の入口 | 2 files / 52行 / 最大 37行 / 更新 2026-12-20 / 変更 9回 / 直近300コミット | コード確認（根拠あり） (2026-12-20) | `AGENTS.md` (15行 / 更新 2026-12-20 / 変更 6回), `FAILURES.md` (37行 / 更新 2026-12-20 / 変更 3回), `gradle.properties` (9行 / 更新 2026-12-14 / 変更 2回) |
 
 ### インターフェース層（API・プロトコル境界）
 
@@ -83,7 +83,7 @@
 |---|---|---|---|---|
 | 正本 mryk814/kotoba（外部）（クラウド） | 意匠トークン（ishou/tokens.json）と送出分類表（okuri/status.tsv）の唯一の正本 | 更新 2026-12-20 / 変更 0回 / 直近300コミット | 推測 (inferred) (2026-12-15) （確認から 5 日） | [#3](https://github.com/mryk814/android-kit/issues/3), `upstream.properties` (5行 / 更新 2026-12-20 / 変更 3回), `kotoba-upstream.yml` (46行 / 更新 2026-12-20 / 変更 3回) |
 | GitHub Packages（Maven）（クラウド） | core-network・core-sync・core-ui の AAR と release-signing プラグインの配布先 | 1 files / 16行 / 最大 16行 / 更新 2026-12-20 / 変更 6回 / 直近300コミット | 推測 (inferred) (2026-12-15) （確認から 5 日） | `publish.yml` (103行 / 更新 2026-12-14 / 変更 6回), `build.gradle.kts` (16行 / 更新 2026-12-20 / 変更 6回), `build.gradle.kts` (80行 / 更新 2026-12-20 / 変更 7回), `build.gradle.kts` (103行 / 更新 2026-12-20 / 変更 9回), `build.gradle.kts` (50行 / 更新 2026-12-20 / 変更 4回) |
-| 端末 Keystore・ローカル署名鍵（スマホ / +PC） | 実行時の Android Keystore（AES-GCM）とビルド時のローカル署名プロパティ（Git 管理外） | 更新 2026-12-10 / 変更 0回 / 直近300コミット | 推測 (inferred) (2026-12-15) （確認から 5 日） | `TokenCipher.kt` (71行 / 更新 2026-12-08 / 変更 1回), `release-signing.md` (74行 / 更新 2026-12-10 / 変更 2回) |
+| 端末 Keystore・ローカル署名鍵（スマホ / +PC） | 実行時の Android Keystore（AES-GCM）とビルド時のローカル署名プロパティ（Git 管理外） | 1 files / 74行 / 最大 74行 / 更新 2026-12-10 / 変更 2回 / 直近300コミット | 推測 (inferred) (2026-12-15) （確認から 5 日） | `TokenCipher.kt` (71行 / 更新 2026-12-08 / 変更 1回), `release-signing.md` (74行 / 更新 2026-12-10 / 変更 2回) |
 
 ## 迂回・途切れの矢印
 
