@@ -374,33 +374,33 @@ links:
     to: core-network
     intent: read
     label: 通信・疎通部品を呼ぶ
-    note: teqtek・irodori・nemorium・awai が includeBuild または GitHub Packages 経由で利用
+    note: teqtek・irodori・nemorium・kokokana・awai が includeBuild または GitHub Packages 経由で利用
     refs:
       issues: [1]
       files: [README.md]
-    verified_at: 2026-12-15
+    verified_at: 2026-12-20
     confidence: code
 
   - from: consumer-apps
     to: core-sync
     intent: read
     label: Outbox・UUIDv7を使う
-    note: teqtek・irodori・yamabiko が利用（nemorium は #1177、tasuken は既存維持予定）
+    note: teqtek・irodori・yamabiko・nemorium・kokokana が利用（tasuken は 2026-12-19 アーカイブ済み）
     refs:
       issues: [1]
       files: [README.md]
-    verified_at: 2026-12-15
+    verified_at: 2026-12-20
     confidence: code
 
   - from: consumer-apps
     to: core-ui
     intent: read
     label: テーマ・診断UIを使う
-    note: teqtek・yamabiko・nemorium が利用（UnsentOutboxBanner の実機確認は保留 #3）
+    note: teqtek・yamabiko・nemorium・kokokana が利用（UnsentOutboxBanner の実機確認は保留 #3）
     refs:
       issues: [1, 3]
       files: [README.md]
-    verified_at: 2026-12-15
+    verified_at: 2026-12-20
     confidence: code
 
   - from: consumer-apps
