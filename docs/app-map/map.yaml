@@ -12,25 +12,28 @@ nodes:
     host: [phone]
     icon: smartphone
     paths: [settings.gradle.kts, build.gradle.kts, README.md]
-    summary: teqtek・irodori・yamabiko・nemorium・awai・tasuken が AAR とプラグインを参照
+    summary: teqtek・irodori・yamabiko・nemorium・kokokana・awai が AAR を参照（tasuken はアーカイブ済み）
     details: |
       個人 Android アプリ群が共通足回りとして参照する入口。
       手元開発では隣に置いた clone を includeBuild("../android-kit") で直接繋ぎ、
       CI では GitHub Packages から固定版（androidKitVersion）を引く。
-      2026-12-13 時点で 5 アプリが導入済み（tasuken は #891 で保留中）。
+      2026-12-20 時点で利用中の 6 アプリ（teqtek・irodori・yamabiko・nemorium・kokokana・awai）が
+      既定版 0.2.1 を指す。tasuken は 2026-12-19 にアーカイブ済みで対象外。
     badges:
-      - { text: 5アプリ利用中, tone: ok }
-      - { text: 版ずれ・未移行あり, tone: warn }
+      - { text: 6アプリ利用中, tone: ok }
+      - { text: 版は全アプリ0.2.1, tone: ok }
+      - { text: 署名移行は1アプリ, tone: warn }
     alert:
       tone: warn
-      text: "各アプリの androidKitVersion が 0.1.0〜0.2.0 にばらつき、awai は既定 0.1.0-SNAPSHOT のまま・tasuken は未導入（#1）。リリース署名プラグインの採用アプリもまだ 0。"
+      text: "リリース署名プラグインは kokokana のみ適用済み（ほかの5アプリは未移行）（#1・#3）。"
     refs:
       issues: [1, 3]
       files:
         - README.md
+        - docs/app-ledger.md
         - settings.gradle.kts
         - build.gradle.kts
-    verified_at: 2026-12-15
+    verified_at: 2026-12-20
     confidence: code
 
   - id: dev-cli
@@ -97,11 +100,11 @@ nodes:
       値が不足していても debug・テスト・lint は通し、release 梱包タスク（package*Release / sign*ReleaseBundle）だけを
       不足プロパティ名の一覧付き（値は伏せる）で止める。
     badges:
-      - { text: 採用0アプリ, tone: warn }
+      - { text: 採用1アプリ, tone: warn }
       - { text: 実装済み, tone: ok }
     alert:
       tone: warn
-      text: "プラグイン実装と docs/release-signing.md の移行手順は完了済みだが、利用側アプリへの移行がまだ 0 件（#1・#3）。"
+      text: "プラグイン実装と docs/release-signing.md の移行手順は完了済み。適用は kokokana の1件で、ほかの利用側アプリは未移行（#1・#3）。"
     file_notes:
       build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigning.kt: "androidkit.signing.<app>.* の4プロパティ解決と不足時メッセージ生成"
       build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt: "AGP finalizeDsl へ release 署名設定を適用し不足時のみ梱包タスクを停止"
@@ -116,7 +119,7 @@ nodes:
       tests:
         - build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningTest.kt
         - build-logic/src/test/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPluginTestKitTest.kt
-    verified_at: 2026-12-15
+    verified_at: 2026-12-20
     confidence: code
 
   # ---- 3. アプリの仕事 (domain / worker) ----
@@ -424,14 +427,14 @@ links:
   - from: consumer-apps
     to: build-logic
     intent: missing
-    label: 署名プラグイン未移行(0アプリ)
-    note: com.mryk814.androidkit.release-signing は実装・手順済みだが利用側5アプリの移行がまだ 0 件
+    label: 署名プラグイン未移行(5アプリ)
+    note: com.mryk814.androidkit.release-signing は実装・手順済み。kokokana は適用済みで、ほかの利用側5アプリ（teqtek・irodori・yamabiko・nemorium・awai）が未移行
     refs:
       issues: [1, 3]
       files:
         - docs/release-signing.md
         - build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt
-    verified_at: 2026-12-15
+    verified_at: 2026-12-20
     confidence: code
 
   # 手元開発・CI・公開
@@ -820,7 +823,7 @@ journeys:
       - node: consumer-apps
         title: 利用側アプリへ署名プラグインを適用
         what: settings.gradle.kts と app/build.gradle.kts に androidKitSigning { app = ... } を設定
-        pain: "5 アプリ（nemorium / awai / tasken / yamabiko / teqtek）すべて未移行（#1・#3）"
+        pain: "kokokana 以外の5アプリ（teqtek / irodori / yamabiko / nemorium / awai）が未移行（tasuken は 2026-12-19 アーカイブ済み）（#1・#3）"
         status: broken
       - node: build-logic
         title: 署名設定を解決し欠損時は release のみ停止
@@ -831,7 +834,7 @@ journeys:
     refs:
       issues: [1, 3]
       files: [docs/release-signing.md, build-logic/src/main/kotlin/com/mryk814/androidkit/gradle/ReleaseSigningPlugin.kt]
-    verified_at: 2026-12-15
+    verified_at: 2026-12-20
     confidence: code
 
 boundaries:
