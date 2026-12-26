@@ -1,0 +1,44 @@
+# env-map の templates/app-map-ci.yml を PR 専用に調整。検査には母艦側のツールを使う。
+name: app-map guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-map-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    # 公開リポジトリなので、ci.yml と同じく fork の PR は母艦 PC で実行しない。
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    runs-on: self-hosted
+    timeout-minutes: 10
+    steps:
+      # 履歴は切らない。比較元と、直近 300 コミットの変更回数（hotspot・co-change）に使う。
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: app-map check
+        shell: pwsh
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: |
+          $tool = if ($env:APP_MAP_BIN) { $env:APP_MAP_BIN } else { Join-Path $HOME 'projects/env-map/bin/app-map.mjs' }
+          if (-not (Test-Path -LiteralPath $tool)) { throw "app-map が無い: $tool" }
+          $check = @($tool, 'check', '--format', 'human')
+          if ($env:BASE_BRANCH) {
+            # base が先に進んでいても、この PR の変更だけを見る
+            $base = git merge-base "origin/$env:BASE_BRANCH" HEAD
+            if ($LASTEXITCODE -ne 0) { throw "origin/$env:BASE_BRANCH との分かれ目が無い" }
+            $check += '--base', $base
+          }
+          node @check
+          exit $LASTEXITCODE
