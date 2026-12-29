@@ -45,9 +45,14 @@ jobs:
           java-version: "21"
       # setup-android と setup-gradle は使わない: PC の Android SDK（ランナーの起動台本が ANDROID_HOME を渡す）と
       # ~/.gradle をそのまま使う。両者は PC の SDK へ書き込んだり ~/.gradle を片付けたりするため。
-      - name: Unit tests and debug build
-        run: ./gradlew.bat --configuration-cache testDebugUnitTest assembleDebug lintDebug
+      # 全量は develop 集結時に1回。自動起動ではビルドだけを確認する。
+      - name: Debug build
+        run: ./gradlew.bat --configuration-cache assembleDebug
+      - name: Unit tests and lint
+        if: github.event_name == 'workflow_dispatch'
+        run: ./gradlew.bat --configuration-cache testDebugUnitTest lintDebug
       - name: Build-logic plugin tests
+        if: github.event_name == 'workflow_dispatch'
         run: ./gradlew.bat --configuration-cache -p build-logic test
 
   fork-pr-notice:
